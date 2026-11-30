@@ -134,9 +134,22 @@ En la agenda (`/admin`) el recuadro **Avisos de reservas** muestra qué canales 
 
 Con la sesión iniciada, en «Mi cuenta» cada cita próxima tiene **Cambiar** y **Cancelar**. «Cambiar» abre el calendario de la misma sede y el mismo servicio; la cita conserva su código (por ejemplo FA-4821) y el horario anterior queda libre. En la agenda del personal aparece «Reprogramada (antes …)».
 
-## Vista previa en Vercel
+## Publicarlo en Vercel
 
-`vercel.json` publica solo la carpeta `public` como sitio estático. Ahí el sitio funciona en **modo demostración**: se ve completo y se puede reservar, crear cuenta y usar el panel (`/admin`, cualquier contraseña), pero todo queda guardado solo en el navegador de cada visitante. Sirve para mostrar el sitio; las reservas reales necesitan el servidor (Railway).
+En Vercel la carpeta `public` se sirve como sitio estático y la API corre en `api/index.js` (ver `vercel.json`). Como Vercel no tiene disco permanente, los datos se guardan en:
+
+- **Upstash Redis**: reservas, cuentas, sesiones, configuración del panel y estado de la planilla.
+- **Vercel Blob**: fotos subidas desde el panel.
+
+Mientras no haya base de datos conectada, la API responde «no disponible» y el sitio se muestra en **modo demostración** (todo queda en el navegador de cada visitante).
+
+### Activarlo (una vez)
+1. En el proyecto de Vercel → **Storage → Create Database → Upstash for Redis** (plan gratis) → **Connect** al proyecto. Esto agrega solo `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
+2. **Storage → Create → Blob** → **Connect** al proyecto. Esto agrega `BLOB_READ_WRITE_TOKEN`.
+3. **Settings → Environment Variables** → agrega `ADMIN_PASSWORD` con una contraseña larga para el panel.
+4. **Deployments → ⋯ → Redeploy** para que tome las variables.
+
+Las variables opcionales (correo, WhatsApp, Google Sheets) son las mismas que en Railway; en Vercel `GOOGLE_SERVICE_ACCOUNT` lleva el **contenido** del archivo .json.
 
 ## Publicarlo en internet (Railway)
 
@@ -179,6 +192,9 @@ Todo está en el volumen `/data`: `bookings.json`, `users.json`, `config.json`, 
 server.js              servidor web y API de reservas
 notify.js              envío de avisos por correo (SMTP) y WhatsApp (CallMeBot)
 sheets.js              agenda en Google Sheets (una pestaña por sede)
+storage.js             dónde se guardan los datos: archivos (DATA_DIR) o Redis + Vercel Blob
+api/index.js           entrada de la API en Vercel
+vercel.json            configuración de Vercel
 config.json            configuración inicial (la que se edita en el panel vive en DATA_DIR/config.json)
 package.json           arranque con npm start
 railway.json           configuración para Railway

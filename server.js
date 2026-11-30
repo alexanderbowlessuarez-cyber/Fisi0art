@@ -10,8 +10,6 @@ const notify = require('./notify');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
-const DB_FILE = path.join(DATA_DIR, 'bookings.json');
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
@@ -19,38 +17,48 @@ if (!ADMIN_PASSWORD) {
   console.warn('[warn] ADMIN_PASSWORD is not set: the admin panel is disabled.');
 }
 
-// ---------- config ----------
-// La configuración que se edita desde el panel vive en DATA_DIR (disco permanente del hosting).
-// La primera vez se copia desde config.json del proyecto, que queda solo como punto de partida.
-fs.mkdirSync(DATA_DIR, { recursive: true });
-const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
-if (!fs.existsSync(CONFIG_FILE)) fs.copyFileSync(path.join(ROOT, 'config.json'), CONFIG_FILE);
-function loadConfig() {
-  return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
-}
-let config = loadConfig();
-fs.watchFile(CONFIG_FILE, { interval: 2000 }, () => {
-  try { config = loadConfig(); console.log('[info] config.json reloaded'); }
-  catch (e) { console.error('[error] config.json is invalid, keeping previous config:', e.message); }
-});
+// ---------- datos ----------
+// Archivos en DATA_DIR (computadora, VPS, Railway) o Redis + Vercel Blob (Vercel). Ver storage.js.
+const store = require('./storage').createStorage({ root: ROOT });
+console.log(`[info] almacenamiento: ${store.kind}`);
 
-// ---------- storage (JSON files, atomic writes) ----------
-fs.mkdirSync(DATA_DIR, { recursive: true });
-const USERS_FILE = path.join(DATA_DIR, 'users.json');
-const SESSIONS_FILE = path.join(DATA_DIR, 'sessions.json');
-const readJsonFile = (f, fallback) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fallback; } };
-function writeJsonFile(f, data) {
-  const tmp = f + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
-  fs.renameSync(tmp, f);
+// Estado de la petición en curso: se lee al empezar cada petición a la API y se guarda antes de responder.
+let config = null;
+let bookings = [];
+let users = [];
+let sessions = {};
+const dirty = new Set();
+const save = () => dirty.add('bookings');
+const saveUsers = () => dirty.add('users');
+const saveSessions = () => dirty.add('sessions');
+async function loadState() {
+  [config, bookings, users, sessions] = await Promise.all(['config', 'bookings', 'users', 'sessions'].map((k) => store.get(k)));
+  dirty.clear();
 }
-let bookings = readJsonFile(DB_FILE, []);
-let users = readJsonFile(USERS_FILE, []);
-let sessions = readJsonFile(SESSIONS_FILE, {});
-const save = () => writeJsonFile(DB_FILE, bookings);
-const sheets = require('./sheets').create({ dataDir: DATA_DIR, getConfig: () => config });
-const saveUsers = () => writeJsonFile(USERS_FILE, users);
-const saveSessions = () => writeJsonFile(SESSIONS_FILE, sessions);
+async function flushState() {
+  const state = { config, bookings, users, sessions };
+  for (const k of dirty) await store.set(k, state[k]);
+  dirty.clear();
+}
+
+// Tareas que siguen después de responder (avisos, planilla). En Vercel se mantienen vivas con waitUntil.
+let waitUntil = null;
+try { ({ waitUntil } = require('@vercel/functions')); } catch { /* fuera de Vercel no hace falta */ }
+function defer(promise) {
+  const p = Promise.resolve(promise).catch((e) => console.error('[tarea]', e.message));
+  if (waitUntil) { try { waitUntil(p); } catch { /* sin contexto de Vercel */ } }
+  return p;
+}
+
+// La planilla guarda en cada reserva dónde quedó anotada.
+const recordCell = (id, cell) => store.withLock('state', async () => {
+  const list = await store.get('bookings');
+  const b = list.find((x) => x.id === id);
+  if (!b) return;
+  if (cell) b.sheetCell = cell; else delete b.sheetCell;
+  await store.set('bookings', list);
+});
+const sheets = require('./sheets').create({ store, getConfig: () => config, recordCell });
 
 // Short booking codes that are easy to read out on the phone: FA-4821 (grows to 5 digits if ever needed).
 function newBookingCode() {
@@ -161,7 +169,7 @@ function bookingLines(b) {
     b.userId ? 'Reservó con cuenta.' : '',
   ].filter(Boolean).join('\n');
 }
-const tellStaff = (subject, text) => { notify.notifyStaff(subject, text).catch(() => {}); };
+const tellStaff = (subject, text) => { defer(notify.notifyStaff(subject, text)); };
 
 // ---------- http helpers ----------
 const MIME = {
@@ -214,8 +222,6 @@ function validateContact({ name, phone, email }) {
 }
 
 // ---------- edición del sitio desde el panel ----------
-const UPLOAD_DIR = path.join(DATA_DIR, 'uploads'); // fotos subidas desde el panel (disco permanente)
-const BACKUP_DIR = path.join(DATA_DIR, 'config-backups');
 const isTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const isHttps = (v) => v === '' || /^https:\/\/[^\s"'<>]+$/.test(v);
 const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max);
@@ -302,7 +308,7 @@ function validateSiteConfig(input) {
   for (const [k, v] of Object.entries(inC).slice(0, 200)) {
     if (!/^[a-z0-9.]{2,40}$/i.test(k)) continue;
     if (k.startsWith('img.')) {
-      if (typeof v === 'string' && /^uploads\/[a-z0-9-]+\.(jpg|png|webp)$/.test(v) && fs.existsSync(path.join(UPLOAD_DIR, v.slice('uploads/'.length)))) content[k] = v;
+      if (typeof v === 'string' && store.isUpload(v)) content[k] = v;
       continue;
     }
     const text = str(v, 800);
@@ -312,14 +318,10 @@ function validateSiteConfig(input) {
   return errors.length ? { errors: [...new Set(errors)] } : { config: out, renames };
 }
 
-function saveSiteConfig(next) {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  fs.copyFileSync(CONFIG_FILE, path.join(BACKUP_DIR, `config-${stamp}.json`));
-  const old = fs.readdirSync(BACKUP_DIR).filter((f) => f.endsWith('.json')).sort();
-  for (const f of old.slice(0, Math.max(0, old.length - 30))) fs.unlinkSync(path.join(BACKUP_DIR, f));
-  writeJsonFile(CONFIG_FILE, next);
+async function saveSiteConfig(next) {
+  await store.backupConfig(config); // copia de la versión anterior (se guardan las últimas 30)
   config = next;
+  dirty.add('config');
 }
 
 // ---------- routes ----------
@@ -382,7 +384,7 @@ async function handleApi(req, res, url) {
     bookings.push(booking); save();
     console.log(`[booking] ${booking.id} ${date} ${time} ${service.id} ${name}`);
     tellStaff(`Nueva reserva ${booking.id}`, bookingLines(booking));
-    sheets.booked(booking, save);
+    defer(sheets.booked(booking));
     return send(res, 201, { ok: true, booking: { id: booking.id, serviceId: booking.serviceId, date, time, duration: booking.duration, location: booking.location } });
   }
 
@@ -486,7 +488,7 @@ async function handleApi(req, res, url) {
       b.status = 'cancelled'; b.cancelledBy = 'patient'; b.updatedAt = new Date().toISOString(); save();
       console.log(`[booking] ${b.id} cancelled by patient`);
       tellStaff(`Cita cancelada ${b.id}`, 'El paciente canceló esta cita desde su cuenta. El horario quedó libre.\n' + bookingLines(b));
-      sheets.cancelled(b, save);
+      defer(sheets.cancelled(b));
       return send(res, 200, { ok: true });
     }
     const rm = p.match(/^\/api\/account\/bookings\/(FA-\d{4,8})\/reschedule$/);
@@ -501,12 +503,13 @@ async function handleApi(req, res, url) {
       const slot = service && slotsFor(service, date, location, b.id).find((s) => s.time === time);
       if (!slot || slot.remaining < 1) return send(res, 409, { error: 'slot_taken' });
       const before = `${fmtDay(b.date)}, ${b.time}`;
+      const oldCell = b.sheetCell;
       b.rescheduledFrom = { date: b.date, time: b.time };
       b.date = date; b.time = time; b.updatedAt = new Date().toISOString();
       save();
       console.log(`[booking] ${b.id} rescheduled to ${date} ${time}`);
       tellStaff(`Cita reprogramada ${b.id}`, `Antes: ${before}\nAhora:\n` + bookingLines(b));
-      sheets.moved(b, save);
+      defer(sheets.moved(b, oldCell));
       return send(res, 200, { ok: true, booking: { id: b.id, serviceId: b.serviceId, date, time, duration: b.duration, location: b.location } });
     }
     return send(res, 404, { error: 'not_found' });
@@ -524,14 +527,14 @@ async function handleApi(req, res, url) {
       const result = validateSiteConfig(body || {});
       if (result.errors) return send(res, 422, { error: 'validation', errors: result.errors });
       for (const [from, to] of result.renames) {
-        sheets.renameLocation(from, to);
+        defer(sheets.renameLocation(from, to));
         for (const bk of bookings) {
           if (bk.location === from) bk.location = to;
           if (bk.sheetCell && bk.sheetCell.location === from) bk.sheetCell.location = to;
         }
       }
       if (result.renames.length) save();
-      saveSiteConfig(result.config);
+      await saveSiteConfig(result.config);
       console.log('[admin] sitio actualizado');
       return send(res, 200, { ok: true, config: result.config });
     }
@@ -543,16 +546,19 @@ async function handleApi(req, res, url) {
       const buf = Buffer.from(m[2], 'base64');
       const magic = { jpeg: [0xff, 0xd8, 0xff], png: [0x89, 0x50, 0x4e, 0x47], webp: [0x52, 0x49, 0x46, 0x46] }[m[1]];
       if (buf.length > 6 * 1024 * 1024 || !magic.every((v, i) => buf[i] === v)) return send(res, 400, { error: 'bad_image' });
-      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
       const file = `${slot}-${Date.now()}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
-      fs.writeFileSync(path.join(UPLOAD_DIR, file), buf);
-      return send(res, 201, { ok: true, path: 'uploads/' + file });
+      try {
+        return send(res, 201, { ok: true, path: await store.putUpload(file, buf, `image/${m[1]}`) });
+      } catch (e) {
+        console.error('[foto]', e.message);
+        return send(res, 503, { error: 'upload_unavailable', message: e.message });
+      }
     }
-    if (req.method === 'GET' && p === '/api/admin/sheet-status') return send(res, 200, sheets.status());
+    if (req.method === 'GET' && p === '/api/admin/sheet-status') return send(res, 200, await sheets.status());
     if (req.method === 'POST' && p === '/api/admin/sheet-sync') {
       if (!sheets.configured()) return send(res, 503, { error: 'not_configured' });
-      await sheets.syncAll(bookings, nowInClinic().date, save);
-      return send(res, 200, sheets.status());
+      await sheets.syncAll(bookings, nowInClinic().date);
+      return send(res, 200, await sheets.status());
     }
     if (req.method === 'GET' && p === '/api/admin/notify-status') {
       return send(res, 200, { email: notify.smtpConfigured() && notify.staffEmails().length > 0, whatsapp: notify.whatsappConfigured(), passwordReset: notify.smtpConfigured() });
@@ -574,8 +580,8 @@ async function handleApi(req, res, url) {
       if (!['confirmed', 'cancelled', 'attended', 'no-show'].includes(body.status)) return send(res, 400, { error: 'invalid_status' });
       const prevStatus = b.status;
       b.status = body.status; b.updatedAt = new Date().toISOString(); save();
-      if (body.status === 'cancelled' && prevStatus !== 'cancelled') sheets.cancelled(b, save);
-      if (prevStatus === 'cancelled' && body.status !== 'cancelled') sheets.booked(b, save);
+      if (body.status === 'cancelled' && prevStatus !== 'cancelled') defer(sheets.cancelled(b));
+      if (prevStatus === 'cancelled' && body.status !== 'cancelled') defer(sheets.booked(b));
       return send(res, 200, { ok: true, booking: b });
     }
   }
@@ -589,8 +595,10 @@ function serveStatic(req, res, url) {
   if (rel === '/healthz') return send(res, 200, 'ok');
   if (rel === '/') rel = '/index.html';
   if (rel === '/admin') rel = '/admin.html';
-  const base = rel.startsWith('/uploads/') ? UPLOAD_DIR : PUBLIC_DIR;
-  const file = path.normalize(path.join(base, base === UPLOAD_DIR ? rel.slice('/uploads'.length) : rel));
+  const isUpload = rel.startsWith('/uploads/');
+  if (isUpload && !store.uploadDir) return send(res, 404, 'Not found');
+  const base = isUpload ? store.uploadDir : PUBLIC_DIR;
+  const file = path.normalize(path.join(base, isUpload ? rel.slice('/uploads'.length) : rel));
   if (!file.startsWith(base + path.sep)) return send(res, 403, 'Forbidden');
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found');
@@ -606,13 +614,59 @@ function serveStatic(req, res, url) {
   });
 }
 
-http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.pathname.startsWith('/api/')) {
-    handleApi(req, res, url).catch((e) => { console.error(e); send(res, 500, { error: 'server_error' }); });
-  } else if (req.method === 'GET' || req.method === 'HEAD') {
-    serveStatic(req, res, url);
-  } else {
-    send(res, 405, 'Method not allowed');
+// ---------- entrada de peticiones ----------
+// La respuesta se arma en memoria y se envía recién después de guardar los datos.
+function recorder() {
+  return {
+    statusCode: 200, headers: {}, body: undefined, done: false,
+    setHeader(k, v) { this.headers[k] = v; },
+    writeHead(status, headers) { this.statusCode = status; Object.assign(this.headers, headers || {}); return this; },
+    end(body) { this.body = body; this.done = true; },
+  };
+}
+// Estas rutas no cambian reservas ni cuentas: no necesitan el candado.
+const NO_LOCK = new Set(['/api/admin/sheet-sync', '/api/admin/notify-test', '/api/admin/upload']);
+// Dentro de una misma copia del servidor, las peticiones a la API se atienden de a una.
+let apiQueue = Promise.resolve();
+const inQueue = (fn) => { const run = apiQueue.then(fn, fn); apiQueue = run.catch(() => {}); return run; };
+
+async function handleApiRequest(req, res, url) {
+  if (!store.ready) return send(res, 503, { error: 'storage_not_configured' });
+  const rec = recorder();
+  const mutating = !['GET', 'HEAD'].includes(req.method) && !NO_LOCK.has(url.pathname);
+  try {
+    await inQueue(async () => {
+      const work = async () => {
+        await loadState();
+        await handleApi(req, rec, url);
+        if (mutating) await flushState();
+      };
+      if (mutating) await store.withLock('state', work); else await work();
+    });
+  } catch (e) {
+    console.error(e);
+    rec.statusCode = 500;
+    rec.headers = { 'Content-Type': 'application/json; charset=utf-8' };
+    rec.body = JSON.stringify({ error: 'server_error' });
   }
-}).listen(PORT, () => console.log(`FisiOart running on http://localhost:${PORT}`));
+  res.writeHead(rec.statusCode, rec.headers);
+  res.end(rec.body);
+}
+
+async function handle(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  // En Vercel, /api/<ruta> llega reescrito como /api/index?__path=<ruta>
+  const fwd = url.searchParams.get('__path');
+  if (url.pathname === '/api/index' && fwd !== null) { url.pathname = '/api/' + fwd; url.searchParams.delete('__path'); }
+  if (url.pathname.startsWith('/api/')) return handleApiRequest(req, res, url);
+  if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url);
+  send(res, 405, 'Method not allowed');
+}
+
+module.exports = { handle };
+
+if (require.main === module) {
+  http.createServer((req, res) => {
+    handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) send(res, 500, { error: 'server_error' }); });
+  }).listen(PORT, () => console.log(`FisiOart running on http://localhost:${PORT}`));
+}

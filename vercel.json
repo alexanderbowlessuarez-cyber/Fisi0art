@@ -1,10 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo 'Sin dependencias'",
-  "buildCommand": "echo 'Vista previa estática: se publica la carpeta public'",
+  "buildCommand": "echo 'Sitio est\u00e1tico en public y API en api/index.js'",
   "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{config.json,server.js,storage.js,notify.js,sheets.js}",
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index?__path=:path*"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    }
   ]
 }

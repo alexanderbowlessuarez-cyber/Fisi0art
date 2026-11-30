@@ -15,13 +15,10 @@ const API = () => process.env.GOOGLE_SHEETS_API || 'https://sheets.googleapis.co
 const DAYS_PER_BUILD = 400; // días que se preparan de una vez; se agregan más solos cuando hacen falta
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
-function create({ dataDir, getConfig, log = console }) {
-  const metaFile = `${dataDir}/sheets.json`;
-  let meta = {};
-  try { meta = JSON.parse(fs.readFileSync(metaFile, 'utf8')); } catch { meta = {}; }
-  const saveMeta = () => { fs.writeFileSync(metaFile + '.tmp', JSON.stringify(meta, null, 2)); fs.renameSync(metaFile + '.tmp', metaFile); };
-  let lastError = '';
-  let lastOk = '';
+// store: almacenamiento compartido (storage.js). recordCell(id, cell) guarda en la reserva dónde quedó en la planilla.
+function create({ store, getConfig, recordCell, log = console }) {
+  let meta = {}; // pestañas creadas, por sede; se vuelve a leer del almacenamiento al empezar cada operación
+  const saveMeta = () => store.set('sheets', meta);
 
   // ---------- credenciales ----------
   function account() {
@@ -134,7 +131,7 @@ function create({ dataDir, getConfig, log = console }) {
       const m = /desde (\d{4}-\d{2}-\d{2}) · (\d+)-(\d+) h · (\d+) col · (\d+) días/.exec(head.values?.[0]?.[0] || '');
       if (m) {
         meta[key] = { title, sheetId: found.properties.sheetId, anchor: dayNum(m[1]), startHour: Number(m[2]), endHour: Number(m[3]), columns: Number(m[4]), days: Number(m[5]) };
-        saveMeta(); return meta[key];
+        await saveMeta(); return meta[key];
       }
       throw new Error(`La pestaña «${title}» existe pero no fue creada por el sitio. Cámbiale el nombre o bórrala y vuelve a sincronizar.`);
     }
@@ -153,7 +150,7 @@ function create({ dataDir, getConfig, log = console }) {
       { updateDimensionProperties: { range: { sheetId, dimension: 'COLUMNS', startIndex: 2, endIndex: 2 + m.columns }, properties: { pixelSize: 170 }, fields: 'pixelSize' } },
       ...blockRequests(m, 0, DAYS_PER_BUILD),
     ]);
-    meta[key] = m; saveMeta();
+    meta[key] = m; await saveMeta();
     log.log(`[planilla] pestaña creada: ${title}`);
     return m;
   }
@@ -165,7 +162,7 @@ function create({ dataDir, getConfig, log = console }) {
     await batch(blockRequests(m, m.days, m.days + more));
     m.days += more;
     await api('POST', ':batchUpdate', { requests: [{ updateCells: { start: { sheetId: m.sheetId, rowIndex: 0, columnIndex: 0 }, rows: [{ values: [{ userEnteredValue: { stringValue: `Reservas web · ${m.title.replace('WEB · ', '')} · desde ${fromNum(m.anchor)} · ${m.startHour}-${m.endHour} h · ${m.columns} col · ${m.days} días` } }] }], fields: 'userEnteredValue' } }] });
-    saveMeta();
+    await saveMeta();
   }
 
   // ---------- reservas ----------
@@ -206,32 +203,44 @@ function create({ dataDir, getConfig, log = console }) {
     await api('POST', ':batchUpdate', { requests: [{ updateCells: { start: { sheetId: m.sheetId, rowIndex: cell.row, columnIndex: cell.col }, rows: [{ values: [{ userEnteredValue: { stringValue: '' }, note: '' }] }], fields: 'userEnteredValue,note' } }] });
   }
 
-  // Todas las operaciones van en fila, una tras otra, para que dos reservas a la misma hora no elijan la misma columna.
-  let chain = Promise.resolve();
+  // Todas las operaciones van en fila (con un candado compartido entre copias del servidor),
+  // para que dos reservas a la misma hora no elijan la misma columna.
   function enqueue(label, fn) {
     if (!configured()) return Promise.resolve();
-    const p = chain.then(fn).then(() => { lastOk = new Date().toISOString(); }, (e) => { lastError = `${new Date().toLocaleString('es-BO')}: ${e.message}`; log.error(`[planilla] ${label}:`, e.message); });
-    chain = p;
-    return p;
+    return store.withLock('sheets', async () => {
+      meta = (await store.get('sheets')) || {};
+      await fn();
+    }).then(
+      () => store.set('sheetsStatus', { lastOk: new Date().toISOString(), lastError: '' }).catch(() => {}),
+      (e) => {
+        log.error(`[planilla] ${label}:`, e.message);
+        return store.set('sheetsStatus', { lastError: `${new Date().toLocaleString('es-BO', { timeZone: 'America/La_Paz' })}: ${e.message}` }).catch(() => {});
+      },
+    );
   }
+  // Copia de la reserva en el momento del cambio (la operación corre después de responder al paciente).
+  const snap = (b) => JSON.parse(JSON.stringify(b));
 
   return {
     configured, sheetUrl,
-    status: () => ({ configured: configured(), url: sheetUrl(), lastError, lastOk, tabs: Object.values(meta).map((m) => m.title) }),
-    // save(b) se llama después de cambiar la reserva para guardar dónde quedó en la planilla.
-    booked: (b, save) => enqueue(`reserva ${b.id}`, async () => { if (b.sheetCell) return; b.sheetCell = await write(b); save(); }),
-    cancelled: (b, save) => enqueue(`cancelación ${b.id}`, async () => { await clear(b); delete b.sheetCell; save(); }),
-    moved: (b, save) => enqueue(`cambio ${b.id}`, async () => { await clear(b); delete b.sheetCell; b.sheetCell = await write(b); save(); }),
-    syncAll: (bookings, today, save) => enqueue('sincronizar todo', async () => {
-      let n = 0;
-      for (const b of bookings) {
-        if (b.status !== 'confirmed' || b.date < today || b.sheetCell) continue;
-        b.sheetCell = await write(b); n++;
-      }
-      save();
-      log.log(`[planilla] sincronizadas ${n} reservas`);
-    }),
-    renameLocation(from, to) { if (meta[from] && !meta[to]) { meta[to] = meta[from]; delete meta[from]; saveMeta(); } },
+    async status() {
+      const [m, st] = await Promise.all([store.get('sheets'), store.get('sheetsStatus')]);
+      return { configured: configured(), url: sheetUrl(), lastError: st?.lastError || '', lastOk: st?.lastOk || '', tabs: Object.values(m || {}).map((x) => x.title) };
+    },
+    booked(b) { const x = snap(b); return enqueue(`reserva ${x.id}`, async () => { if (x.sheetCell) return; await recordCell(x.id, await write(x)); }); },
+    cancelled(b) { const x = snap(b); return enqueue(`cancelación ${x.id}`, async () => { await clear(x); await recordCell(x.id, null); }); },
+    // oldCell: dónde estaba antes del cambio de fecha u hora
+    moved(b, oldCell) { const x = snap(b); return enqueue(`cambio ${x.id}`, async () => { await clear({ ...x, sheetCell: oldCell }); await recordCell(x.id, await write(x)); }); },
+    syncAll(bookings, today) {
+      const list = snap(bookings.filter((b) => b.status === 'confirmed' && b.date >= today && !b.sheetCell));
+      return enqueue('sincronizar todo', async () => {
+        for (const b of list) await recordCell(b.id, await write(b));
+        log.log(`[planilla] sincronizadas ${list.length} reservas`);
+      });
+    },
+    renameLocation(from, to) {
+      return enqueue(`renombrar sede ${from}`, async () => { if (meta[from] && !meta[to]) { meta[to] = meta[from]; delete meta[from]; await saveMeta(); } });
+    },
   };
 }
 
