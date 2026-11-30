@@ -145,7 +145,7 @@ Mientras no haya base de datos conectada, la API responde «no disponible» y el
 
 ### Activarlo (una vez)
 1. En el proyecto de Vercel → **Storage → Create Database → Upstash for Redis** (plan gratis) → **Connect** al proyecto. Esto agrega solo `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
-2. **Storage → Create → Blob** → **Connect** al proyecto. Esto agrega `BLOB_READ_WRITE_TOKEN`.
+2. **Storage → Create → Blob** → **Connect** al proyecto. Esto agrega `BLOB_STORE_ID` (o `BLOB_READ_WRITE_TOKEN` en cuentas antiguas). El almacén debe ser **público**.
 3. **Settings → Environment Variables** → agrega `ADMIN_PASSWORD` con una contraseña larga para el panel.
 4. **Deployments → ⋯ → Redeploy** para que tome las variables.
 

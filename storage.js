@@ -99,7 +99,8 @@ function redisStorage({ url, token, defaultConfig }) {
       await cmd('LTRIM', P + 'config-backups', '0', '29');
     },
     async putUpload(name, buf, contentType) {
-      if (!process.env.BLOB_READ_WRITE_TOKEN) throw new Error('Falta conectar Vercel Blob para subir fotos');
+      // Vercel conecta Blob con BLOB_READ_WRITE_TOKEN (clásico) o con BLOB_STORE_ID + OIDC (nuevo); @vercel/blob acepta ambos.
+      if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) throw new Error('Falta conectar Vercel Blob para subir fotos');
       const { put } = require('@vercel/blob');
       const out = await put(`uploads/${name}`, buf, { access: 'public', contentType, addRandomSuffix: true });
       return out.url;
