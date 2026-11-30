@@ -1,0 +1,439 @@
+// Editor del sitio dentro del panel: textos, fotos, servicios y horarios, sedes, contacto y reglas de reserva.
+'use strict';
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const A = () => window.FA_ADMIN; // { api, demo, toast, esc }
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DEFAULTS = window.FISIOART_TEXTS || {};
+  const DAYS = [['1', 'Lunes'], ['2', 'Martes'], ['3', 'Miércoles'], ['4', 'Jueves'], ['5', 'Viernes'], ['6', 'Sábado'], ['0', 'Domingo']];
+  const PHOTOS = [
+    ['hero', 'Foto principal', 'Arriba de todo, junto al título.', 'assets/manual.jpg'],
+    ['approach', 'Nuestro enfoque', 'Sección «Ciencia en las manos».', 'assets/massage.jpg'],
+    ['groups', 'Grupos y empresas', 'Foto grande de la sección de grupos.', 'assets/group.jpg'],
+    ['events', 'Eventos', 'Foto pequeña de la sección de grupos.', 'assets/sports.jpg'],
+  ];
+  // [título del grupo, [[clave, etiqueta, multilínea]]]
+  const TEXTS = [
+    ['Inicio', [['hero.eyebrow', 'Frase pequeña sobre el título'], ['hero.title', 'Título principal'], ['hero.lead', 'Texto bajo el título', true], ['cta.book', 'Botón principal'], ['cta.services', 'Botón secundario']]],
+    ['Cifras bajo el título', [['proof.1n', 'Cifra 1'], ['proof.1t', 'Texto de la cifra 1'], ['proof.2n', 'Cifra 2'], ['proof.2t', 'Texto de la cifra 2'], ['proof.3n', 'Cifra 3'], ['proof.3t', 'Texto de la cifra 3']]],
+    ['Servicios', [['services.eyebrow', 'Etiqueta'], ['services.title', 'Título']]],
+    ['Nuestro enfoque', [['approach.eyebrow', 'Etiqueta'], ['approach.title', 'Título'], ['approach.s1t', 'Paso 1: título'], ['approach.s1', 'Paso 1: texto', true], ['approach.s2t', 'Paso 2: título'], ['approach.s2', 'Paso 2: texto', true], ['approach.s3t', 'Paso 3: título'], ['approach.s3', 'Paso 3: texto', true]]],
+    ['Grupos y empresas', [['groups.eyebrow', 'Etiqueta'], ['groups.title', 'Título'], ['groups.body', 'Texto', true], ['groups.cta1', 'Botón principal'], ['groups.cta2', 'Botón secundario']]],
+    ['Sedes', [['sedes.eyebrow', 'Etiqueta'], ['sedes.title', 'Título'], ['sedes.sub', 'Texto']]],
+    ['Reserva en línea', [['booking.eyebrow', 'Etiqueta'], ['booking.title', 'Título'], ['booking.sub', 'Texto']]],
+    ['Instagram', [['insta.eyebrow', 'Etiqueta'], ['insta.title', 'Título'], ['insta.body', 'Texto', true]]],
+    ['Preguntas frecuentes', [['faq.eyebrow', 'Etiqueta'], ['faq.title', 'Título'], ['faq.q1', 'Pregunta 1'], ['faq.a1', 'Respuesta 1', true], ['faq.q2', 'Pregunta 2'], ['faq.a2', 'Respuesta 2', true], ['faq.q3', 'Pregunta 3'], ['faq.a3', 'Respuesta 3', true], ['faq.q4', 'Pregunta 4'], ['faq.a4', 'Respuesta 4', true]]],
+    ['Contacto', [['contact.eyebrow', 'Etiqueta'], ['contact.title', 'Título'], ['contact.sub', 'Texto']]],
+  ];
+  // El título usa *palabra* para el resaltado en color.
+  const toEditable = (s) => String(s ?? '').replace(/<em>(.*?)<\/em>/g, '*$1*');
+  const defaultText = (k) => toEditable(typeof DEFAULTS[k] === 'string' ? DEFAULTS[k] : '');
+
+  let cfg = null;        // configuración cargada
+  let baseline = '';     // JSON guardado, para saber si hay cambios
+  let loaded = false;
+  const root = () => $('#siteView');
+
+  // ---------- pestañas ----------
+  function showTab(which) {
+    const site = which === 'site';
+    $('#tabAgenda').setAttribute('aria-selected', String(!site)); $('#tabSite').setAttribute('aria-selected', String(site));
+    $('#tabAgenda').tabIndex = site ? -1 : 0; $('#tabSite').tabIndex = site ? 0 : -1;
+    $('#agendaView').hidden = site; $('#siteView').hidden = !site;
+    if (site && !loaded) load();
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#tabAgenda')) showTab('agenda');
+    if (e.target.closest('#tabSite')) showTab('site');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!e.target.closest('.admin-tabs') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    const toSite = $('#tabAgenda') === document.activeElement;
+    showTab(toSite ? 'site' : 'agenda'); (toSite ? $('#tabSite') : $('#tabAgenda')).focus();
+  });
+
+  // ---------- carga ----------
+  async function load() {
+    root().innerHTML = '<p class="muted" style="padding:2rem 0">Cargando el contenido del sitio…</p>';
+    try {
+      if (A().demo) {
+        let saved = null; try { saved = JSON.parse(localStorage.getItem('fa_demo_config') || 'null'); } catch {}
+        cfg = JSON.parse(JSON.stringify(saved || window.FISIOART_CONFIG));
+      } else {
+        const r = await A().api('/api/admin/site');
+        if (!r.ok) throw new Error();
+        cfg = (await r.json()).config;
+      }
+      cfg.content = cfg.content || {};
+      loaded = true;
+      render();
+    } catch {
+      root().innerHTML = '<p class="error-summary">No pudimos cargar el contenido. <button type="button" class="link-btn" id="siteRetry">Reintentar</button></p>';
+      $('#siteRetry').onclick = load;
+    }
+  }
+
+  // ---------- render ----------
+  const field = (id, label, value, opts = {}) => `
+    <div class="field${opts.wide ? ' field-wide' : ''}">
+      <label for="${id}">${esc(label)}${opts.hint ? ` <span class="opt">${esc(opts.hint)}</span>` : ''}</label>
+      ${opts.multi
+        ? `<textarea id="${id}" rows="${opts.rows || 3}" ${opts.attrs || ''}>${esc(value)}</textarea>`
+        : `<input id="${id}" type="${opts.type || 'text'}" value="${esc(value)}" ${opts.attrs || ''}>`}
+      ${opts.help ? `<p class="helper">${opts.help}</p>` : ''}
+      <p class="field-error" data-err-for="${id}"></p>
+    </div>`;
+
+  function render() {
+    const b = cfg.business || {};
+    const r = root();
+    r.innerHTML = `
+      ${A().demo ? '<p class="demo-banner" style="border-radius:12px;margin:1rem 0">Modo demostración: los cambios se guardan solo en este navegador y los verás al abrir el sitio aquí mismo.</p>' : ''}
+      <div class="error-summary" id="siteErrors" tabindex="-1" hidden></div>
+      <div class="ed-layout">
+        <nav class="ed-nav" aria-label="Partes del sitio">
+          <a href="#ed-texts">Textos</a><a href="#ed-photos">Fotos</a><a href="#ed-services">Servicios y horarios</a>
+          <a href="#ed-sedes">Sedes</a><a href="#ed-contact">Contacto</a><a href="#ed-rules">Reglas de reserva</a>
+        </nav>
+        <div class="ed-main">
+          <section class="ed-sec" id="ed-texts" aria-labelledby="ed-texts-h">
+            <h2 id="ed-texts-h">Textos</h2>
+            <p class="muted">Cambia lo que dice cada sección. Si dejas un campo vacío, vuelve al texto original. Las cifras de servicios y de sedes se cuentan solas si no las cambias. En el título principal escribe la palabra entre asteriscos (<code>*moverte*</code>) para resaltarla en color. Una pregunta frecuente vacía no se muestra.</p>
+            ${TEXTS.map(([group, keys], gi) => `
+              <details class="ed-group"${gi === 0 ? ' open' : ''}>
+                <summary>${esc(group)}</summary>
+                <div class="ed-fields">
+                  ${keys.map(([k, label, multi]) => {
+                    const id = 'tx-' + k.replace(/\./g, '-');
+                    const val = cfg.content[k] === '-' ? '' : (cfg.content[k] ?? defaultText(k));
+                    const changed = cfg.content[k] != null && cfg.content[k] !== defaultText(k);
+                    return `<div class="field field-wide" data-text-key="${esc(k)}">
+                      <label for="${id}">${esc(label)} ${changed ? '<span class="ed-badge">Modificado</span>' : ''}</label>
+                      ${multi ? `<textarea id="${id}" rows="3" maxlength="800">${esc(val)}</textarea>` : `<input id="${id}" type="text" maxlength="300" value="${esc(val)}">`}
+                      ${changed ? `<button type="button" class="link-btn ed-reset" data-reset-text="${esc(k)}">Volver al texto original</button>` : ''}
+                    </div>`;
+                  }).join('')}
+                </div>
+              </details>`).join('')}
+          </section>
+
+          <section class="ed-sec" id="ed-photos" aria-labelledby="ed-photos-h">
+            <h2 id="ed-photos-h">Fotos</h2>
+            <p class="muted">Sube fotos en JPG o PNG. Las achicamos automáticamente para que el sitio cargue rápido. Funcionan mejor las horizontales.</p>
+            <div class="ed-photos">
+              ${PHOTOS.map(([slot, title, where, def]) => {
+                const cur = cfg.content['img.' + slot];
+                return `<figure class="ed-photo" data-slot="${slot}">
+                  <img src="${esc(cur || def)}" alt="${esc(title)}">
+                  <figcaption><strong>${esc(title)}</strong><small>${esc(where)}</small>
+                    <span class="ed-photo-acts">
+                      <label class="btn btn-ghost btn-sm" for="ph-${slot}">Cambiar foto</label>
+                      <input id="ph-${slot}" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-photo="${slot}">
+                      ${cur ? `<button type="button" class="link-btn" data-photo-reset="${slot}">Volver a la original</button>` : ''}
+                    </span>
+                  </figcaption>
+                </figure>`;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="ed-sec" id="ed-services" aria-labelledby="ed-services-h">
+            <h2 id="ed-services-h">Servicios y horarios</h2>
+            <p class="muted">Horario: escribe los rangos separados por comas, por ejemplo <code>08:00-12:00, 14:00-18:00</code>. Deja vacío el día que no se atiende. Si un servicio ya no se ofrece, desmarca «Visible» en lugar de eliminarlo, así sus reservas pasadas conservan el nombre.</p>
+            <div id="edServices">${cfg.services.map(serviceCard).join('')}</div>
+            <button type="button" class="btn btn-ghost" id="addService">Añadir servicio</button>
+          </section>
+
+          <section class="ed-sec" id="ed-sedes" aria-labelledby="ed-sedes-h">
+            <h2 id="ed-sedes-h">Sedes</h2>
+            <p class="muted">Cada sede tiene sus propios fisioterapeutas: el máximo de reservas por horario se cuenta por separado en cada una. Si cambias el nombre de una sede, sus reservas se actualizan solas.</p>
+            <div id="edSedes">${(b.locations || []).map(sedeCard).join('')}</div>
+            <button type="button" class="btn btn-ghost" id="addSede">Añadir sede</button>
+          </section>
+
+          <section class="ed-sec" id="ed-contact" aria-labelledby="ed-contact-h">
+            <h2 id="ed-contact-h">Contacto</h2>
+            <div class="ed-fields two">
+              ${field('ct-phone', 'Teléfono', b.phone, { type: 'tel' })}
+              ${field('ct-whatsapp', 'WhatsApp (número)', b.whatsapp, { type: 'tel' })}
+              ${field('ct-whatsappUrl', 'Enlace de WhatsApp', b.whatsappUrl, { hint: '(opcional)', help: 'Por ejemplo https://wa.link/… Si lo dejas vacío, usamos el número.' })}
+              ${field('ct-email', 'Correo', b.email, { type: 'email', hint: '(opcional)' })}
+              ${field('ct-instagram', 'Instagram (usuario)', b.instagram, { help: 'Sin @, por ejemplo fisioart.scz' })}
+              ${field('ct-facebook', 'Facebook (enlace)', b.facebook, { hint: '(opcional)' })}
+              ${field('ct-tiktok', 'TikTok (usuario)', b.tiktok, { hint: '(opcional)' })}
+            </div>
+          </section>
+
+          <section class="ed-sec" id="ed-rules" aria-labelledby="ed-rules-h">
+            <h2 id="ed-rules-h">Reglas de reserva</h2>
+            <div class="ed-fields two">
+              ${field('rl-min', 'Anticipación mínima (horas)', cfg.minNoticeHours, { type: 'number', attrs: 'min="0" max="168" inputmode="numeric"', help: 'Por ejemplo 2: no se puede reservar para dentro de menos de 2 horas.' })}
+              ${field('rl-max', 'Reservar con hasta (días)', cfg.maxDaysAhead, { type: 'number', attrs: 'min="1" max="365" inputmode="numeric"' })}
+              <div class="field"><label for="rl-slot">Intervalo entre horarios</label>
+                <select id="rl-slot">${[10, 15, 20, 30, 45, 60].map((n) => `<option value="${n}" ${Number(cfg.slotMinutes) === n ? 'selected' : ''}>Cada ${n} minutos</option>`).join('')}</select>
+              </div>
+            </div>
+            <h3 class="ed-sub">Días cerrados</h3>
+            <p class="muted">Feriados, vacaciones o días sin atención. Ese día no se podrá reservar en ninguna sede.</p>
+            <ul class="ed-chips" id="edClosed">${(cfg.closedDates || []).map(closedChip).join('')}</ul>
+            <div class="ed-add-date"><label for="rl-newdate" class="sr-only">Fecha a cerrar</label><input id="rl-newdate" type="date"><button type="button" class="btn btn-ghost btn-sm" id="addClosed">Añadir día cerrado</button></div>
+          </section>
+        </div>
+      </div>
+      <div class="ed-savebar" id="edSavebar">
+        <p id="edState" aria-live="polite">Sin cambios</p>
+        <div><button type="button" class="btn btn-ghost btn-sm" id="edDiscard" disabled>Descartar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="edSave" disabled>Guardar cambios</button></div>
+      </div>`;
+    baseline = JSON.stringify(collect());
+    markDirty();
+  }
+
+  const fmtDay = (d) => new Intl.DateTimeFormat('es', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00:00Z'));
+  const closedChip = (d) => `<li data-date="${esc(d)}"><span>${esc(fmtDay(d))}</span><button type="button" aria-label="Quitar ${esc(fmtDay(d))}" data-remove-date>×</button></li>`;
+  const rangesText = (rs) => (rs || []).map((r) => `${r[0]}-${r[1]}`).join(', ');
+  let uid = 0;
+  function serviceCard(s) {
+    const n = ++uid;
+    return `<article class="ed-card" data-service data-id="${esc(s.id || '')}">
+      <div class="ed-card-head"><h3>${esc(s.name?.es || 'Servicio nuevo')}</h3>
+        <label class="check" for="sv-act-${n}"><input type="checkbox" id="sv-act-${n}" data-k="active" ${s.active !== false ? 'checked' : ''}> <span>Visible y reservable</span></label></div>
+      <div class="ed-fields two">
+        ${field(`sv-name-${n}`, 'Nombre', s.name?.es || '', { attrs: 'data-k="name" maxlength="80"' })}
+        ${field(`sv-price-${n}`, 'Precio', s.price || '', { hint: '(opcional)', attrs: 'data-k="price" maxlength="40" placeholder="Ej.: Bs 150"' })}
+        ${field(`sv-desc-${n}`, 'Descripción', s.description?.es || '', { multi: true, wide: true, attrs: 'data-k="description" maxlength="400"' })}
+        ${field(`sv-dur-${n}`, 'Duración (minutos)', s.duration || 60, { type: 'number', attrs: 'data-k="duration" min="10" max="480" inputmode="numeric"' })}
+        <div class="field"><label for="sv-pool-${n}">Tipo</label><select id="sv-pool-${n}" data-k="pool">
+          <option value="clinic" ${s.pool !== 'group' ? 'selected' : ''}>Individual (usa un fisioterapeuta)</option>
+          <option value="group" ${s.pool === 'group' ? 'selected' : ''}>Clase grupal (usa el cupo de clase)</option></select></div>
+      </div>
+      <fieldset class="ed-week"><legend>Horario</legend>
+        ${DAYS.map(([d, name]) => `<div class="ed-day"><label for="sv-d${d}-${n}">${name}</label>
+          <input id="sv-d${d}-${n}" data-day="${d}" value="${esc(rangesText(s.schedule?.[d]))}" placeholder="Cerrado" inputmode="numeric">
+          <p class="field-error" data-err-for="sv-d${d}-${n}"></p></div>`).join('')}
+      </fieldset>
+      <div class="ed-card-foot"><button type="button" class="link-btn ed-danger" data-remove-card>Eliminar servicio</button></div>
+    </article>`;
+  }
+  function sedeCard(l) {
+    const n = ++uid;
+    return `<article class="ed-card" data-sede data-prev="${esc(l.label || '')}">
+      <div class="ed-fields two">
+        ${field(`sd-label-${n}`, 'Nombre de la sede', l.label || '', { attrs: 'data-k="label" maxlength="60"' })}
+        ${field(`sd-addr-${n}`, 'Dirección', l.address || '', { attrs: 'data-k="address" maxlength="160"' })}
+        ${field(`sd-maps-${n}`, 'Enlace de Google Maps', l.mapsUrl || '', { wide: true, attrs: 'data-k="mapsUrl" maxlength="400" placeholder="https://maps.google.com/…"' })}
+        ${field(`sd-cl-${n}`, 'Máximo de reservas por horario', l.capacity?.clinic ?? 3, { type: 'number', attrs: 'data-k="clinic" min="1" max="50" inputmode="numeric"', help: 'Cuántos pacientes pueden reservar la misma hora en esta sede (consultas individuales). Las clases grupales usan el cupo de abajo.' })}
+        ${field(`sd-gr-${n}`, 'Cupo por clase grupal', l.capacity?.group ?? 15, { type: 'number', attrs: 'data-k="group" min="1" max="500" inputmode="numeric"' })}
+      </div>
+      <div class="ed-card-foot"><button type="button" class="link-btn ed-danger" data-remove-card>Eliminar sede</button></div>
+    </article>`;
+  }
+
+  // ---------- leer el formulario ----------
+  function parseRanges(text) {
+    const parts = text.split(/[,;]+/).map((x) => x.trim()).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      const m = /^(\d{1,2})(?::(\d{2}))?\s*(?:-|–|a)\s*(\d{1,2})(?::(\d{2}))?$/.exec(p);
+      if (!m) return null;
+      const a = `${m[1].padStart(2, '0')}:${m[2] || '00'}`, b = `${m[3].padStart(2, '0')}:${m[4] || '00'}`;
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(a) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b) || a >= b) return null;
+      out.push([a, b]);
+    }
+    return out;
+  }
+  const val = (id) => ($('#' + id)?.value ?? '').trim();
+  function collect() {
+    const content = {};
+    // fotos y textos ya guardados que no se muestran como campo se conservan
+    for (const [k, v] of Object.entries(cfg.content || {})) if (k.startsWith('img.')) content[k] = v;
+    $$('[data-text-key]', root()).forEach((f) => {
+      const k = f.dataset.textKey; const v = (f.querySelector('input,textarea').value || '').trim();
+      if (v && v !== defaultText(k)) content[k] = v;
+      else if (!v && k.startsWith('faq.q')) content[k] = '-'; // pregunta vaciada a propósito: se oculta
+    });
+    const services = $$('[data-service]', root()).map((c) => {
+      const g = (k) => c.querySelector(`[data-k="${k}"]`);
+      const schedule = {};
+      c.querySelectorAll('[data-day]').forEach((inp) => { const r = parseRanges(inp.value); if (r && r.length) schedule[inp.dataset.day] = r; });
+      return { id: c.dataset.id, name: { es: g('name').value.trim() }, description: { es: g('description').value.trim() }, price: g('price').value.trim(),
+        duration: Number(g('duration').value), pool: g('pool').value, active: g('active').checked, schedule };
+    });
+    const locations = $$('[data-sede]', root()).map((c) => {
+      const g = (k) => c.querySelector(`[data-k="${k}"]`).value.trim();
+      return { label: g('label'), address: g('address'), mapsUrl: g('mapsUrl'), capacity: { clinic: Number(g('clinic')), group: Number(g('group')) }, previousLabel: c.dataset.prev || '' };
+    });
+    return {
+      business: { ...(cfg.business || {}), phone: val('ct-phone'), whatsapp: val('ct-whatsapp'), whatsappUrl: val('ct-whatsappUrl'), email: val('ct-email'),
+        instagram: val('ct-instagram').replace(/^@/, ''), facebook: val('ct-facebook'), tiktok: val('ct-tiktok').replace(/^@/, ''), locations },
+      services,
+      rules: { minNoticeHours: Number(val('rl-min')), maxDaysAhead: Number(val('rl-max')), slotMinutes: Number(val('rl-slot')),
+        closedDates: $$('#edClosed li', root()).map((li) => li.dataset.date) },
+      content,
+    };
+  }
+
+  // ---------- validación en el navegador (el servidor vuelve a validar todo) ----------
+  function validate() {
+    const errs = [];
+    $$('[data-err-for]', root()).forEach((p) => { p.textContent = ''; });
+    $$('[aria-invalid="true"]', root()).forEach((el) => el.removeAttribute('aria-invalid'));
+    const flag = (id, msg) => { const el = $('#' + id); if (el) el.setAttribute('aria-invalid', 'true'); const p = $(`[data-err-for="${id}"]`, root()); if (p) p.textContent = msg; errs.push([id, msg]); };
+    $$('[data-service]', root()).forEach((c) => {
+      const name = c.querySelector('[data-k="name"]'); const nm = name.value.trim() || 'Servicio';
+      if (!name.value.trim()) flag(name.id, 'Escribe el nombre del servicio.');
+      const dur = c.querySelector('[data-k="duration"]'); const d = Number(dur.value);
+      if (!(d >= 10 && d <= 480)) flag(dur.id, `${nm}: la duración debe estar entre 10 y 480 minutos.`);
+      c.querySelectorAll('[data-day]').forEach((inp) => { if (inp.value.trim() && !parseRanges(inp.value)) flag(inp.id, `${nm}: escribe el horario como 08:00-12:00, 14:00-18:00.`); });
+    });
+    if (!$$('[data-service]', root()).some((c) => c.querySelector('[data-k="active"]').checked)) errs.push(['addService', 'Debe quedar al menos un servicio visible.']);
+    const labels = new Set();
+    const sedes = $$('[data-sede]', root());
+    if (!sedes.length) errs.push(['addSede', 'Debe haber al menos una sede.']);
+    sedes.forEach((c) => {
+      const g = (k) => c.querySelector(`[data-k="${k}"]`);
+      const lb = g('label').value.trim();
+      if (!lb) flag(g('label').id, 'Escribe el nombre de la sede.');
+      else if (labels.has(lb)) flag(g('label').id, `Hay dos sedes llamadas «${lb}».`);
+      labels.add(lb);
+      if (g('mapsUrl').value.trim() && !/^https:\/\//.test(g('mapsUrl').value.trim())) flag(g('mapsUrl').id, `${lb || 'Sede'}: el enlace debe empezar con https://`);
+      if (!(Number(g('clinic').value) >= 1 && Number(g('clinic').value) <= 50)) flag(g('clinic').id, `${lb || 'Sede'}: escribe un número entre 1 y 50.`);
+      if (!(Number(g('group').value) >= 1 && Number(g('group').value) <= 500)) flag(g('group').id, `${lb || 'Sede'}: escribe un número entre 1 y 500.`);
+    });
+    for (const id of ['ct-whatsappUrl', 'ct-facebook']) if (val(id) && !/^https:\/\//.test(val(id))) flag(id, 'El enlace debe empezar con https://');
+    if (val('ct-email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('ct-email'))) flag('ct-email', 'Escribe un correo válido, por ejemplo nombre@correo.com.');
+    const mn = Number(val('rl-min')), mx = Number(val('rl-max'));
+    if (!(Number.isInteger(mn) && mn >= 0 && mn <= 168)) flag('rl-min', 'Escribe un número de horas entre 0 y 168.');
+    if (!(Number.isInteger(mx) && mx >= 1 && mx <= 365)) flag('rl-max', 'Escribe un número de días entre 1 y 365.');
+    return errs;
+  }
+  function showErrors(list) {
+    const box = $('#siteErrors');
+    if (!list.length) { box.hidden = true; return; }
+    box.innerHTML = `<strong>Revisa estos puntos antes de guardar:</strong><ul>${list.map(([id, m]) => `<li>${id ? `<a href="#${esc(id)}">${esc(m)}</a>` : esc(m)}</li>`).join('')}</ul>`;
+    box.hidden = false; box.focus();
+  }
+
+  // ---------- cambios sin guardar ----------
+  function markDirty() {
+    const dirty = loaded && JSON.stringify(collect()) !== baseline;
+    $('#edState').textContent = dirty ? 'Tienes cambios sin guardar' : 'Sin cambios';
+    $('#edSavebar').classList.toggle('dirty', dirty);
+    $('#edSave').disabled = !dirty; $('#edDiscard').disabled = !dirty;
+    return dirty;
+  }
+  window.addEventListener('beforeunload', (e) => { if (loaded && JSON.stringify(collect()) !== baseline) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- eventos ----------
+  document.addEventListener('input', (e) => { if (e.target.closest('#siteView')) markDirty(); });
+  document.addEventListener('change', async (e) => {
+    if (!e.target.closest('#siteView')) return;
+    const ph = e.target.closest('[data-photo]');
+    if (ph && ph.files[0]) await uploadPhoto(ph.dataset.photo, ph.files[0]);
+    markDirty();
+  });
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('#siteView')) return;
+    const t = e.target;
+    if (t.closest('.ed-nav a')) { e.preventDefault(); const sec = $(t.closest('a').getAttribute('href')); sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); sec.querySelector('h2').setAttribute('tabindex', '-1'); sec.querySelector('h2').focus({ preventScroll: true }); return; }
+    if (t.closest('#siteErrors a')) { e.preventDefault(); const el = $(t.closest('a').getAttribute('href')); el?.closest('details')?.setAttribute('open', ''); el?.focus(); return; }
+    const rt = t.closest('[data-reset-text]');
+    if (rt) { const f = rt.closest('[data-text-key]'); f.querySelector('input,textarea').value = defaultText(rt.dataset.resetText); rt.remove(); f.querySelector('.ed-badge')?.remove(); markDirty(); return; }
+    const pr = t.closest('[data-photo-reset]');
+    if (pr) { const slot = pr.dataset.photoReset; delete cfg.content['img.' + slot]; const fig = pr.closest('.ed-photo'); fig.querySelector('img').src = PHOTOS.find((x) => x[0] === slot)[3]; pr.remove(); markDirty(); return; }
+    if (t.closest('#addService')) { const wrap = $('#edServices'); wrap.insertAdjacentHTML('beforeend', serviceCard({ name: { es: '' }, duration: 60, pool: 'clinic', active: true, schedule: {} })); wrap.lastElementChild.querySelector('[data-k="name"]').focus(); markDirty(); return; }
+    if (t.closest('#addSede')) { const wrap = $('#edSedes'); wrap.insertAdjacentHTML('beforeend', sedeCard({ capacity: { clinic: 3, group: 15 } })); wrap.lastElementChild.querySelector('[data-k="label"]').focus(); markDirty(); return; }
+    const rm = t.closest('[data-remove-card]');
+    if (rm) {
+      const foot = rm.closest('.ed-card-foot');
+      foot.innerHTML = `<span class="ed-confirm">¿Eliminar? Las reservas ya hechas no se borran. <button type="button" class="btn btn-primary btn-sm" data-yes>Sí, eliminar</button> <button type="button" class="btn btn-ghost btn-sm" data-no>No</button></span>`;
+      foot.querySelector('[data-yes]').focus(); return;
+    }
+    if (t.closest('.ed-card-foot [data-yes]')) { t.closest('.ed-card').remove(); markDirty(); return; }
+    if (t.closest('.ed-card-foot [data-no]')) { const card = t.closest('.ed-card'); card.querySelector('.ed-card-foot').innerHTML = `<button type="button" class="link-btn ed-danger" data-remove-card>${card.hasAttribute('data-sede') ? 'Eliminar sede' : 'Eliminar servicio'}</button>`; return; }
+    if (t.closest('#addClosed')) {
+      const d = val('rl-newdate'); if (!d) { $('#rl-newdate').focus(); return; }
+      if (!$(`#edClosed li[data-date="${d}"]`)) { $('#edClosed').insertAdjacentHTML('beforeend', closedChip(d)); const items = $$('#edClosed li').sort((a, b) => a.dataset.date.localeCompare(b.dataset.date)); items.forEach((li) => $('#edClosed').appendChild(li)); }
+      $('#rl-newdate').value = ''; markDirty(); return;
+    }
+    if (t.closest('[data-remove-date]')) { t.closest('li').remove(); markDirty(); $('#rl-newdate').focus(); return; }
+    if (t.closest('#edDiscard')) { render(); A().toast('Cambios descartados'); return; }
+    if (t.closest('#edSave')) save();
+  });
+
+  // ---------- fotos ----------
+  function resize(file, max, quality) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad')); };
+      img.src = url;
+    });
+  }
+  async function uploadPhoto(slot, file) {
+    const fig = $(`.ed-photo[data-slot="${slot}"]`);
+    fig.classList.add('busy');
+    try {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('type');
+      const dataUrl = await resize(file, A().demo ? 1200 : 1600, A().demo ? 0.78 : 0.85);
+      let src = dataUrl;
+      if (!A().demo) {
+        const r = await A().api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ slot, dataUrl }) });
+        if (!r.ok) throw new Error('upload');
+        src = (await r.json()).path;
+      }
+      cfg.content['img.' + slot] = src;
+      fig.querySelector('img').src = src;
+      if (!fig.querySelector('[data-photo-reset]')) fig.querySelector('.ed-photo-acts').insertAdjacentHTML('beforeend', `<button type="button" class="link-btn" data-photo-reset="${slot}">Volver a la original</button>`);
+      A().toast('Foto lista. Pulsa «Guardar cambios» para publicarla.');
+    } catch (e) {
+      A().toast(e.message === 'type' ? 'Usa una foto JPG, PNG o WebP.' : 'No pudimos subir la foto. Prueba con otra o inténtalo de nuevo.');
+    } finally { fig.classList.remove('busy'); markDirty(); }
+  }
+
+  // ---------- guardar ----------
+  async function save() {
+    const errs = validate();
+    if (errs.length) { showErrors(errs); return; }
+    showErrors([]);
+    const payload = collect();
+    const btn = $('#edSave'); btn.classList.add('is-loading'); btn.disabled = true;
+    try {
+      let next;
+      if (A().demo) {
+        next = JSON.parse(JSON.stringify(cfg));
+        next.business = { ...payload.business, locations: payload.business.locations.map(({ previousLabel, ...l }) => l) };
+        next.services = payload.services.map((s) => {
+          const prev = cfg.services.find((p) => p.id === s.id) || {};
+          const id = s.id || s.name.es.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
+          return { ...s, id, name: { ...(prev.name || {}), es: s.name.es }, description: { ...(prev.description || {}), es: s.description.es }, ...(s.pool === 'group' ? { step: s.duration } : {}) };
+        });
+        Object.assign(next, { minNoticeHours: payload.rules.minNoticeHours, maxDaysAhead: payload.rules.maxDaysAhead, slotMinutes: payload.rules.slotMinutes, closedDates: payload.rules.closedDates, content: payload.content });
+        // renombres de sede en las reservas de prueba
+        const renames = payload.business.locations.filter((l) => l.previousLabel && l.previousLabel !== l.label);
+        if (renames.length) {
+          try { const list = JSON.parse(localStorage.getItem('fa_demo_bookings') || '[]'); list.forEach((bk) => { const r = renames.find((x) => x.previousLabel === bk.location); if (r) bk.location = r.label; }); localStorage.setItem('fa_demo_bookings', JSON.stringify(list)); } catch {}
+        }
+        try { localStorage.setItem('fa_demo_config', JSON.stringify(next)); } catch { throw new Error('storage'); }
+      } else {
+        const r = await A().api('/api/admin/site', { method: 'PUT', body: JSON.stringify(payload) });
+        const data = await r.json().catch(() => ({}));
+        if (r.status === 422) { showErrors((data.errors || []).map((m) => [null, m])); return; }
+        if (r.status === 401) { A().toast('Tu sesión del panel terminó. Vuelve a entrar.'); return; }
+        if (!r.ok) throw new Error();
+        next = data.config;
+      }
+      cfg = next; cfg.content = cfg.content || {};
+      render();
+      A().toast('Cambios guardados. Ya se ven en el sitio.');
+    } catch (e) {
+      A().toast(e.message === 'storage' ? 'El navegador no tiene espacio para guardar la demostración. Usa fotos más pequeñas.' : 'No pudimos guardar. Revisa tu conexión e inténtalo de nuevo.');
+    } finally { const b = $('#edSave'); if (b) { b.classList.remove('is-loading'); markDirty(); } }
+  }
+})();

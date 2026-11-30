@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>FisiOart · Panel</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { min-height: 100dvh; }
+    .admin-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.2rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .login { max-width: 380px; margin: 12vh auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow); }
+    .login img { width: 72px; margin: 0 auto 1rem; }
+    .login h1 { font-size: 1.8rem; text-align: center; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1.6rem 0; }
+    .toolbar .field { min-width: 180px; }
+    .toolbar select, .toolbar input { width: 100%; min-height: 46px; padding: .5rem .8rem; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 400 16px var(--sans); }
+    .stats { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.4rem; }
+    .admin-tabs { display: flex; gap: .3rem; margin: 1.2rem 0 .4rem; border-bottom: 1px solid var(--line); }
+    .admin-tabs button { min-height: 48px; padding: 0 1.2rem; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-2); font: 600 1rem var(--sans); cursor: pointer; margin-bottom: -1px; }
+    .admin-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+    .admin-tabs button:hover { color: var(--ink); }
+    .notify-box { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; margin-bottom: 1.2rem; }
+    .sheet-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .notify-box h2 { font: 600 1rem var(--sans); margin: 0 0 .2rem; }
+    .notify-box p { margin: 0; font-size: .92rem; }
+    .notify-box > div { flex: 1 1 20rem; min-width: 0; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1.1rem; min-width: 140px; }
+    .stat b { display: block; font: 500 1.6rem var(--serif); font-variant-numeric: tabular-nums; }
+    .stat span { font-size: .85rem; color: var(--ink-2); }
+    .day-group { margin-bottom: 1.8rem; }
+    .day-group h2 { font-size: 1.25rem; margin-bottom: .6rem; }
+    .day-group h2::first-letter { text-transform: uppercase; }
+    .bk { display: grid; grid-template-columns: 70px 1fr auto; gap: .4rem 1rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1.1rem; margin-bottom: .5rem; }
+    .bk.cancelled { opacity: .55; }
+    .bk.cancelled .who { text-decoration: line-through; }
+    .bk time { font: 600 1.05rem var(--sans); font-variant-numeric: tabular-nums; }
+    .bk .who strong { display: block; }
+    .bk .who small { color: var(--ink-2); display: block; overflow-wrap: anywhere; }
+    .bk .notes { grid-column: 2 / -1; font-size: .9rem; color: var(--ink-2); margin: 0; }
+    .status { font-size: .78rem; font-weight: 600; padding: .2rem .6rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+    .status.confirmed { color: var(--ok); } .status.cancelled { color: var(--danger); } .status.attended { color: var(--ink-2); } .status.no-show { color: var(--accent); }
+    .bk-actions { grid-column: 2 / -1; display: flex; gap: .5rem; flex-wrap: wrap; }
+    .bk-actions select { min-height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); padding: 0 .6rem; font: 500 .9rem var(--sans); }
+    .bk-actions a { font-size: .9rem; font-weight: 600; color: var(--accent); min-height: 40px; display: inline-flex; align-items: center; }
+    @media (max-width: 560px) { .bk { grid-template-columns: 1fr auto; } .bk time { grid-column: 1; } .bk .who, .bk .notes, .bk-actions { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Login -->
+    <form class="login" id="login" hidden>
+      <img src="assets/logo.png" alt="FisiOart">
+      <h1>Agenda</h1>
+      <div class="field">
+        <label for="pw">Contraseña de administrador</label>
+        <input id="pw" type="password" autocomplete="current-password" required aria-describedby="pw-err">
+        <p class="field-error" id="pw-err" role="alert"></p>
+        <p class="muted" id="demoNote" hidden style="font-size:.9rem;margin:.6rem 0 0">Modo demostración: escribe cualquier contraseña. Verás las reservas de prueba hechas en este navegador.</p>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:1rem" type="submit">Entrar</button>
+    </form>
+
+    <!-- Dashboard -->
+    <div id="app" hidden>
+      <header class="admin-head">
+        <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="40" height="44"><span>FisiOart · Panel</span></a>
+        <div style="display:flex;gap:.5rem">
+          <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">Ver sitio</a>
+          <button class="btn btn-ghost btn-sm" id="exportBtn" type="button">Exportar CSV</button>
+          <button class="btn btn-ghost btn-sm" id="logout" type="button">Salir</button>
+        </div>
+      </header>
+      <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
+        <button type="button" role="tab" id="tabAgenda" aria-selected="true" aria-controls="agendaView">Agenda</button>
+        <button type="button" role="tab" id="tabSite" aria-selected="false" aria-controls="siteView" tabindex="-1">Sitio web</button>
+      </nav>
+      <div id="agendaView" role="tabpanel" aria-labelledby="tabAgenda">
+      <div class="toolbar">
+        <div class="field"><label for="from">Desde</label><input id="from" type="date"></div>
+        <div class="field"><label for="svcFilter">Servicio</label><select id="svcFilter"><option value="">Todos</option></select></div>
+        <div class="field"><label for="stFilter">Estado</label>
+          <select id="stFilter"><option value="active">Activas</option><option value="">Todas</option><option value="cancelled">Canceladas</option><option value="attended">Atendidas</option><option value="no-show">No asistió</option></select>
+        </div>
+        <div class="field"><label for="locFilter">Sede</label><select id="locFilter"><option value="">Todas</option></select></div>
+        <div class="field" style="flex:1"><label for="q">Buscar</label><input id="q" type="search" placeholder="Nombre, teléfono o código"></div>
+        <button class="btn btn-primary btn-sm" id="refresh" type="button">Actualizar</button>
+      </div>
+      <section class="notify-box" id="notifyBox" aria-labelledby="notifyTitle">
+        <div>
+          <h2 id="notifyTitle">Avisos de reservas</h2>
+          <p id="notifyStatus" class="muted">Comprobando…</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="notifyTest" type="button">Enviar aviso de prueba</button>
+      </section>
+      <section class="notify-box" id="sheetBox" aria-labelledby="sheetTitle">
+        <div>
+          <h2 id="sheetTitle">Planilla de Google Sheets</h2>
+          <p id="sheetStatus" class="muted">Comprobando…</p>
+        </div>
+        <div class="sheet-acts">
+          <a class="btn btn-ghost btn-sm" id="sheetOpen" href="#" target="_blank" rel="noopener" hidden>Abrir planilla</a>
+          <button class="btn btn-ghost btn-sm" id="sheetSync" type="button" hidden>Sincronizar reservas</button>
+        </div>
+      </section>
+      <p class="demo-banner" id="demoBanner" hidden style="border-radius:12px;margin-bottom:1rem">Modo demostración: estas son las reservas de prueba hechas en este navegador. Con el servidor en marcha verás las reservas reales de todos los pacientes.</p>
+      <div class="stats" id="stats"></div>
+      <div id="list" aria-live="polite"></div>
+      </div>
+      <div id="siteView" role="tabpanel" aria-labelledby="tabSite" hidden></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="demo-config.js"></script>
+  <script src="texts.js"></script>
+  <script>
+  (async () => {
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let token = ''; try { token = sessionStorage.getItem('fa_admin') || ''; } catch {}
+    let all = [], services = [];
+    const STATUS = { confirmed: 'Confirmada', cancelled: 'Cancelada', attended: 'Atendida', 'no-show': 'No asistió' };
+    const today = new Date(); const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    $('#from').value = iso(today);
+
+    function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3500); }
+    // Demo mode: no server (opened as a file or as a static preview) -> read bookings saved by the demo site in this browser.
+    let demo = false;
+    try { const r = await fetch('/api/config'); demo = !(r.ok && (r.headers.get('content-type') || '').includes('json')); } catch { demo = true; }
+    const store = { get() { try { return JSON.parse(localStorage.getItem('fa_demo_bookings') || '[]'); } catch { return []; } }, set(v) { try { localStorage.setItem('fa_demo_bookings', JSON.stringify(v)); } catch {} } };
+    const reply = (status, data) => ({ status, ok: status < 300, json: async () => data });
+    const api = async (p, o = {}) => {
+      if (!demo) return fetch(p, { ...o, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...(o.headers || {}) } });
+      if (!token) return reply(401, {});
+      if (p.startsWith('/api/admin/bookings?')) {
+        const from = new URL(p, 'http://x').searchParams.get('from') || '';
+        return reply(200, { bookings: store.get().filter((b) => b.date >= from).map((b) => ({ status: 'confirmed', name: 'Paciente', phone: '', ...b })).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) });
+      }
+      const id = p.split('/').pop(); const list = store.get(); const b = list.find((x) => x.id === id);
+      if (!b) return reply(404, {});
+      b.status = JSON.parse(o.body).status; store.set(list); return reply(200, { ok: true, booking: b });
+    };
+    if (demo) { $('#demoNote').hidden = false; $('#demoBanner').hidden = false; }
+    window.FA_ADMIN = { api: (...args) => api(...args), demo, toast, esc };
+
+    // Estado de los avisos al personal (correo y WhatsApp)
+    const channelText = (s) => {
+      const parts = [s.email ? 'Correo: activo' : 'Correo: sin configurar', s.whatsapp ? 'WhatsApp: activo' : 'WhatsApp: sin configurar'];
+      return parts.join(' · ') + (s.email || s.whatsapp ? '. Te avisamos de cada reserva nueva, cambio o cancelación.' : '. Configúralos en el servidor para recibir cada reserva nueva (ver README).');
+    };
+    async function loadSheetStatus() {
+      if (demo) { $('#sheetStatus').textContent = 'En la demostración no hay planilla. Al publicar el sitio y conectar Google Sheets, cada reserva aparece sola en la agenda de la sede.'; return; }
+      const r = await api('/api/admin/sheet-status'); if (!r.ok) return;
+      const s = await r.json();
+      $('#sheetOpen').hidden = !s.configured; $('#sheetSync').hidden = !s.configured;
+      if (s.configured) $('#sheetOpen').href = s.url;
+      $('#sheetStatus').textContent = !s.configured
+        ? 'Sin conectar. Configúrala en el servidor para que cada reserva aparezca sola en la planilla (ver README).'
+        : s.lastError ? `Conectada, pero el último intento falló: ${s.lastError}`
+        : `Conectada. Cada reserva, cambio o cancelación se anota sola${s.tabs.length ? ' en ' + s.tabs.join(', ') : ''}.`;
+    }
+    $('#sheetSync').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Sincronizando…';
+      try {
+        const r = await api('/api/admin/sheet-sync', { method: 'POST', body: '{}' });
+        const s = await r.json().catch(() => ({}));
+        toast(r.ok && !s.lastError ? 'Planilla al día: se anotaron las reservas que faltaban.' : 'No se pudo sincronizar. Revisa el mensaje en el recuadro.');
+      } catch { toast('No se pudo sincronizar.'); }
+      finally { btn.disabled = false; btn.textContent = 'Sincronizar reservas'; loadSheetStatus(); }
+    });
+    async function loadNotifyStatus() {
+      if (demo) { $('#notifyStatus').textContent = 'En la demostración no se envían avisos. Se activan al publicar el sitio y configurar el correo o WhatsApp.'; $('#notifyTest').hidden = true; return; }
+      const r = await api('/api/admin/notify-status');
+      if (r.ok) $('#notifyStatus').textContent = channelText(await r.json());
+    }
+    $('#notifyTest').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Enviando…';
+      try {
+        const r = await api('/api/admin/notify-test', { method: 'POST', body: '{}' });
+        const { results } = await r.json();
+        toast(`Correo: ${results.email} · WhatsApp: ${results.whatsapp}`);
+      } catch { toast('No se pudo enviar la prueba.'); }
+      finally { btn.disabled = false; btn.textContent = 'Enviar aviso de prueba'; }
+    });
+
+    async function load() {
+      const r = await api('/api/admin/bookings?from=' + encodeURIComponent($('#from').value || ''));
+      if (r.status === 401) { showLogin(token ? 'Contraseña incorrecta o sesión expirada.' : ''); return false; }
+      if (!r.ok) { toast('No se pudo cargar la agenda.'); return false; }
+      all = (await r.json()).bookings; render(); loadNotifyStatus(); loadSheetStatus(); return true;
+    }
+    function showLogin(msg) { $('#app').hidden = true; $('#login').hidden = false; $('#pw-err').textContent = msg || ''; $('#pw').focus(); }
+
+    function filtered() {
+      const s = $('#svcFilter').value, st = $('#stFilter').value, q = $('#q').value.trim().toLowerCase();
+      const loc = $('#locFilter').value;
+      return all.filter((b) => (!s || b.serviceId === s) && (!loc || b.location === loc)
+        && (st === '' || (st === 'active' ? b.status === 'confirmed' : b.status === st))
+        && (!q || [b.name, b.phone, b.email, b.id].join(' ').toLowerCase().includes(q)));
+    }
+    function render() {
+      const list = filtered();
+      const todayStr = iso(new Date());
+      const upcoming = all.filter((b) => b.status === 'confirmed');
+      $('#stats').innerHTML = [
+        [upcoming.filter((b) => b.date === todayStr).length, 'Citas hoy'],
+        [upcoming.length, 'Citas activas'],
+        [all.filter((b) => b.status === 'cancelled').length, 'Canceladas'],
+      ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+      if (!list.length) { $('#list').innerHTML = '<p class="empty">No hay reservas con estos filtros.</p>'; return; }
+      const byDay = {};
+      list.forEach((b) => (byDay[b.date] ||= []).push(b));
+      $('#list').innerHTML = Object.entries(byDay).map(([d, items]) => `
+        <section class="day-group">
+          <h2>${esc(new Intl.DateTimeFormat('es', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + 'T00:00:00Z')))}</h2>
+          ${items.map((b) => {
+            const wa = b.phone.replace(/[^\d]/g, '');
+            return `<article class="bk ${esc(b.status)}">
+              <time>${esc(b.time)}</time>
+              <div class="who"><strong>${esc(b.name)}</strong><small>${esc(b.serviceName)} · ${b.duration} min · <b>${esc(b.id)}</b>${b.location ? ' · ' + esc(b.location) : ''}${b.userId ? ' · Con cuenta' : ''}${b.rescheduledFrom ? ` · Reprogramada (antes ${esc(b.rescheduledFrom.date.split('-').reverse().join('/'))} ${esc(b.rescheduledFrom.time)})` : ''}</small><small>${esc(b.phone)}${b.email ? ' · ' + esc(b.email) : ''}</small></div>
+              <span class="status ${esc(b.status)}">${b.status === 'cancelled' && b.cancelledBy === 'patient' ? 'Cancelada por el paciente' : (STATUS[b.status] || esc(b.status))}</span>
+              ${b.notes ? `<p class="notes">${esc(b.notes)}</p>` : ''}
+              <div class="bk-actions">
+                <label class="sr-only" for="st-${b.id}">Cambiar estado de ${esc(b.name)}</label>
+                <select id="st-${b.id}" data-id="${esc(b.id)}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
+                <a href="tel:${esc(b.phone.replace(/[^\d+]/g, ''))}">Llamar</a>
+                ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+              </div>
+            </article>`; }).join('')}
+        </section>`).join('');
+    }
+
+    $('#list').addEventListener('change', async (e) => {
+      const sel = e.target.closest('select[data-id]'); if (!sel) return;
+      const b = all.find((x) => x.id === sel.dataset.id); const prev = b.status;
+      if (sel.value === 'cancelled') {
+        const box = sel.closest('.bk-actions');
+        box.querySelector('.confirm-cancel')?.remove();
+        box.insertAdjacentHTML('beforeend', `<span class="confirm-cancel" role="alert" style="display:inline-flex;gap:.5rem;align-items:center;flex-wrap:wrap">¿Cancelar esta cita? El horario quedará libre.
+          <button type="button" class="btn btn-primary btn-sm" data-yes>Sí, cancelar</button><button type="button" class="btn btn-ghost btn-sm" data-no>No</button></span>`);
+        const c = box.querySelector('.confirm-cancel');
+        c.querySelector('[data-no]').onclick = () => { sel.value = prev; c.remove(); sel.focus(); };
+        c.querySelector('[data-yes]').onclick = () => { c.remove(); save(sel, b, prev); };
+        c.querySelector('[data-yes]').focus();
+        return;
+      }
+      save(sel, b, prev);
+    });
+    async function save(sel, b, prev) {
+      sel.disabled = true;
+      const r = await api('/api/admin/bookings/' + b.id, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) });
+      sel.disabled = false;
+      if (!r.ok) { sel.value = prev; toast('No se pudo actualizar.'); return; }
+      b.status = sel.value; render(); toast('Estado actualizado: ' + STATUS[b.status]);
+    }
+
+    $('#login').addEventListener('submit', async (e) => {
+      e.preventDefault(); token = $('#pw').value;
+      if (await load()) { try { sessionStorage.setItem('fa_admin', token); } catch {} $('#login').hidden = true; $('#app').hidden = false; }
+    });
+    $('#logout').addEventListener('click', () => { token = ''; try { sessionStorage.removeItem('fa_admin'); } catch {} $('#pw').value = ''; showLogin(); });
+    ['#from', '#svcFilter', '#stFilter', '#locFilter'].forEach((s) => $(s).addEventListener('change', () => s === '#from' ? load() : render()));
+    $('#q').addEventListener('input', render);
+    $('#refresh').addEventListener('click', () => load().then((ok) => ok && toast('Agenda actualizada')));
+    $('#exportBtn').addEventListener('click', () => {
+      const cols = ['id', 'date', 'time', 'location', 'serviceName', 'duration', 'name', 'phone', 'email', 'notes', 'status', 'createdAt'];
+      const csv = [cols.join(','), ...filtered().map((b) => cols.map((c) => `"${String(b[c] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `fisioart-reservas-${iso(new Date())}.csv`; a.click();
+    });
+
+    (demo ? Promise.resolve(window.FISIOART_CONFIG) : fetch('/api/config').then((r) => r.json())).then((c) => {
+      services = c.services;
+      $('#locFilter').insertAdjacentHTML('beforeend', (c.business.locations || []).map((l) => `<option>${esc(l.label)}</option>`).join(''));
+      $('#svcFilter').insertAdjacentHTML('beforeend', services.map((s) => `<option value="${esc(s.id)}">${esc(s.name.es)}</option>`).join(''));
+    });
+    setInterval(() => { if (!$('#app').hidden) load(); }, 60000);
+    if (token) load().then((ok) => { if (ok) { $('#app').hidden = false; } }); else showLogin();
+  })();
+  </script>
+  <script src="admin-editor.js"></script>
+</body>
+</html>

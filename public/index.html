@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FisiOart · Fisioterapia</title>
+  <meta name="description" content="FisiOart: fisioterapia, terapia manual, fisioterapia deportiva y clases grupales de movilidad. Reserva tu cita en línea.">
+  <meta name="theme-color" content="#f6f1ea">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <meta property="og:title" content="FisiOart · Fisioterapia">
+  <meta property="og:description" content="El arte de moverte sin dolor. Reserva tu cita en línea.">
+  <meta property="og:image" content="assets/manual.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="FisiOart, inicio">
+        <img src="assets/logo.png" alt="" width="40" height="44">
+        <span>FisiOart</span>
+      </a>
+      <nav class="nav" aria-label="Principal" id="nav">
+        <a href="#servicios" data-i18n="nav.services">Servicios</a>
+        <a href="#sedes">Sedes</a>
+        <a href="#grupos" data-i18n="nav.groups">Grupos y empresas</a>
+        <a href="#contacto" data-i18n="nav.contact">Contacto</a>
+      </nav>
+      <div class="header-actions">
+        <button class="acct-btn" type="button" id="acctBtn" aria-haspopup="dialog" aria-label="Mi cuenta">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span id="acctBtnLabel">Mi cuenta</span>
+        </button>
+        <a class="btn btn-primary btn-sm" href="#reservar" data-i18n="cta.book">Reservar cita</a>
+        <button class="menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Menú">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <p class="demo-banner" id="demoBanner" hidden data-i18n="demo.banner">Vista de demostración: las reservas se guardan solo en este navegador.</p>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="hero.eyebrow">Fisioterapia · Santa Cruz, Bolivia</p>
+          <h1 data-i18n-html="hero.title">El arte de <em>moverte</em> sin dolor.</h1>
+          <p class="lead" data-i18n="hero.lead">Tratamos el cuerpo como lo que es: una obra en movimiento. Evaluamos, tratamos y te acompañamos hasta que vuelvas a hacer lo que amas.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#reservar" data-i18n="cta.book">Reservar cita</a>
+            <a class="btn btn-ghost" href="#servicios" data-i18n="cta.services">Ver servicios</a>
+          </div>
+          <dl class="proof" aria-label="FisiOart en cifras">
+            <div><dt data-i18n="proof.1n">5</dt><dd data-i18n="proof.1t">servicios de fisioterapia y movilidad</dd></div>
+            <div><dt data-i18n="proof.2n">2</dt><dd data-i18n="proof.2t">sedes en Santa Cruz de la Sierra</dd></div>
+            <div><dt data-i18n="proof.3n">24/7</dt><dd data-i18n="proof.3t">reservas en línea, sin llamar</dd></div>
+          </dl>
+        </div>
+        <figure class="hero-media">
+          <picture>
+            <source srcset="assets/manual-800.webp 800w, assets/manual.webp 1600w" sizes="(min-width: 960px) 46vw, 100vw" type="image/webp">
+            <img data-img="hero" src="assets/manual.jpg" srcset="assets/manual-800.jpg 800w, assets/manual.jpg 1600w" sizes="(min-width: 960px) 46vw, 100vw" width="1600" height="1167" alt="Fisioterapeuta de FisiOart realizando terapia manual en el brazo de un paciente" data-i18n-alt="alt.hero" fetchpriority="high">
+          </picture>
+          <svg class="enso" viewBox="0 0 200 200" aria-hidden="true"><path d="M160 52c-18-22-52-32-82-22C44 41 26 76 34 110c8 36 46 60 84 54 34-6 56-36 52-70-2-14-8-24-14-30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="section" id="servicios" aria-labelledby="services-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow" data-i18n="services.eyebrow">Servicios</p>
+          <h2 id="services-title" data-i18n="services.title">Tratamientos pensados para tu cuerpo</h2>
+        </header>
+        <div class="services" id="servicesList">
+          <!-- filled from /api/config -->
+        </div>
+      </div>
+    </section>
+
+    <!-- APPROACH -->
+    <section class="section approach" id="enfoque" aria-labelledby="approach-title">
+      <div class="wrap approach-grid">
+        <figure class="approach-media">
+          <picture>
+            <source srcset="assets/massage.webp" type="image/webp">
+            <img data-img="approach" src="assets/massage.jpg" width="960" height="640" loading="lazy" alt="Paciente relajada recibiendo terapia con ultrasonido en la espalda" data-i18n-alt="alt.massage">
+          </picture>
+        </figure>
+        <div>
+          <p class="eyebrow" data-i18n="approach.eyebrow">Nuestro enfoque</p>
+          <h2 id="approach-title" data-i18n="approach.title">Ciencia en las manos, arte en el movimiento</h2>
+          <ol class="steps">
+            <li><span class="num">01</span><div><h3 data-i18n="approach.s1t">Escuchamos y evaluamos</h3><p data-i18n="approach.s1">Entendemos tu historia, tu dolor y tus metas antes de tocar nada.</p></div></li>
+            <li><span class="num">02</span><div><h3 data-i18n="approach.s2t">Tratamos con precisión</h3><p data-i18n="approach.s2">Terapia manual, agentes físicos y ejercicio terapéutico, según lo que tu cuerpo necesita.</p></div></li>
+            <li><span class="num">03</span><div><h3 data-i18n="approach.s3t">Te devolvemos el control</h3><p data-i18n="approach.s3">Te enseñamos ejercicios y hábitos para que la mejora dure fuera de la camilla.</p></div></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- GROUPS -->
+    <section class="section groups" id="grupos" aria-labelledby="groups-title">
+      <div class="wrap">
+        <div class="groups-grid">
+          <div class="groups-copy">
+            <p class="eyebrow" data-i18n="groups.eyebrow">Grupos, equipos y empresas</p>
+            <h2 id="groups-title" data-i18n="groups.title">Llevamos la fisioterapia a donde te mueves</h2>
+            <p data-i18n="groups.body">Clases de movilidad para gimnasios y equipos, pausas activas para empresas y cobertura fisioterapéutica en carreras y eventos deportivos.</p>
+            <div class="hero-ctas">
+              <a class="btn btn-primary" href="#reservar" data-book-service="estiramiento-grupal" data-i18n="groups.cta1">Reservar clase grupal</a>
+              <a class="btn btn-ghost" href="#contacto" data-i18n="groups.cta2">Cotizar un evento</a>
+            </div>
+          </div>
+          <figure class="groups-media main">
+            <picture>
+              <source srcset="assets/group-800.webp 800w, assets/group.webp 1440w" sizes="(min-width: 960px) 46vw, 100vw" type="image/webp">
+              <img data-img="groups" src="assets/group.jpg" srcset="assets/group-800.jpg 800w, assets/group.jpg 1440w" sizes="(min-width: 960px) 46vw, 100vw" width="1440" height="900" loading="lazy" alt="Fisioterapeuta guiando una sesión de estiramiento grupal en un gimnasio" data-i18n-alt="alt.group">
+            </picture>
+          </figure>
+          <figure class="groups-media side">
+            <picture>
+              <source srcset="assets/sports-800.webp 800w, assets/sports.webp 1600w" sizes="(min-width: 960px) 46vw, 100vw" type="image/webp">
+              <img data-img="events" src="assets/sports.jpg" srcset="assets/sports-800.jpg 800w, assets/sports.jpg 1600w" sizes="(min-width: 960px) 46vw, 100vw" width="1600" height="999" loading="lazy" alt="Fisioterapeuta estirando la pierna de una atleta al aire libre durante un evento" data-i18n-alt="alt.sports">
+            </picture>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEDES -->
+    <section class="section sedes" id="sedes" aria-labelledby="sedes-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p data-i18n="sedes.eyebrow" class="eyebrow">Sedes</p>
+          <h2 data-i18n="sedes.title" id="sedes-title">Dos sedes en Santa Cruz de la Sierra</h2>
+          <p data-i18n="sedes.sub" class="muted">Elige la que te quede más cerca al reservar.</p>
+        </header>
+        <div class="sedes-grid" id="sedesList"></div>
+      </div>
+    </section>
+
+    <!-- BOOKING -->
+    <section class="section booking" id="reservar" aria-labelledby="booking-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow" data-i18n="booking.eyebrow">Reserva en línea</p>
+          <h2 id="booking-title" data-i18n="booking.title">Elige tu tratamiento y tu horario</h2>
+          <p class="muted" data-i18n="booking.sub">Sin llamadas ni esperas. Recibirás la confirmación al instante.</p>
+        </header>
+
+        <div class="booker" id="booker">
+          <ol class="stepper" aria-label="Pasos de la reserva">
+            <li class="is-active" data-step-dot="1"><span>1</span><b>Sede y servicio</b></li>
+            <li data-step-dot="2"><span>2</span><b data-i18n="step.datetime">Fecha y hora</b></li>
+            <li data-step-dot="3"><span>3</span><b data-i18n="step.details">Tus datos</b></li>
+          </ol>
+
+          <!-- Step 1 -->
+          <div class="step" data-step="1">
+            <fieldset class="pick-group sede-pick" id="sedePick">
+              <legend>Elige la sede</legend>
+              <p class="field-error" id="e-location" role="alert"></p>
+              <div class="sede-options" id="sedeOptions"></div>
+            </fieldset>
+            <fieldset class="pick-group">
+              <legend>Elige el servicio</legend>
+              <div class="service-options" id="serviceOptions"></div>
+            </fieldset>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step" data-step="2" hidden>
+            <div class="resched-banner" id="reschedBanner" hidden>
+              <p id="reschedText"></p>
+              <button type="button" class="btn btn-ghost btn-sm" id="reschedCancel">No cambiar</button>
+            </div>
+            <div class="dt-grid">
+              <div class="calendar" id="calendar" aria-label="Calendario"></div>
+              <div class="times">
+                <h3 class="times-title" id="timesTitle" data-i18n="times.pick">Elige un día</h3>
+                <div class="slots" id="slots" role="group" aria-labelledby="timesTitle"></div>
+              </div>
+            </div>
+            <div class="step-nav">
+              <button class="btn btn-ghost" type="button" data-back id="step2Back" data-i18n="nav.back">Atrás</button>
+              <button class="btn btn-primary" type="button" id="toDetails" disabled><span id="toDetailsLabel">Continuar</span></button>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <form class="step" data-step="3" id="bookingForm" novalidate hidden>
+            <div class="summary" id="summary" aria-live="polite"></div>
+            <div class="error-summary" id="errorSummary" tabindex="-1" hidden></div>
+            <p class="acct-note" id="acctNote"></p>
+            <div class="fields">
+              <div class="field">
+                <label for="f-name"><span data-i18n="f.name">Nombre completo</span> <span class="req" aria-hidden="true">*</span></label>
+                <input id="f-name" name="name" autocomplete="name" required maxlength="80" aria-describedby="e-name">
+                <p class="field-error" id="e-name"></p>
+              </div>
+              <div class="field">
+                <label for="f-phone"><span data-i18n="f.phone">Teléfono / WhatsApp</span> <span class="req" aria-hidden="true">*</span></label>
+                <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" aria-describedby="e-phone">
+                <p class="field-error" id="e-phone"></p>
+              </div>
+              <div class="field">
+                <label for="f-email"><span data-i18n="f.email">Correo electrónico</span> <span class="opt" data-i18n="f.optional">(opcional)</span></label>
+                <input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="e-email">
+                <p class="field-error" id="e-email"></p>
+              </div>
+              <div class="field field-wide">
+                <label for="f-notes"><span data-i18n="f.notes">¿Qué te trae a consulta?</span> <span class="opt" data-i18n="f.optional">(opcional)</span></label>
+                <textarea id="f-notes" name="notes" rows="3" maxlength="500" data-i18n-ph="f.notesPh" placeholder="Ej.: dolor lumbar desde hace 2 semanas"></textarea>
+              </div>
+              <div class="field-wide create-acct" id="createAcctBox">
+                <label class="check" for="f-create"><input type="checkbox" id="f-create"> <span>Crear una cuenta con estos datos para reservar más rápido la próxima vez</span></label>
+                <div class="field" id="pwField" hidden>
+                  <label for="f-password">Elige una contraseña <span class="req" aria-hidden="true">*</span></label>
+                  <span class="pw-wrap"><input id="f-password" type="password" autocomplete="new-password" minlength="6" aria-describedby="h-password e-password"><button type="button" class="pw-toggle" data-pw="f-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span>
+                  <p class="helper" id="h-password">Mínimo 6 caracteres. Entrarás con tu teléfono o correo.</p>
+                  <p class="field-error" id="e-password"></p>
+                </div>
+              </div>
+              <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+            </div>
+            <div class="step-nav">
+              <button class="btn btn-ghost" type="button" data-back data-i18n="nav.back">Atrás</button>
+              <button class="btn btn-primary" type="submit" id="submitBtn"><span data-i18n="nav.confirm">Confirmar reserva</span></button>
+            </div>
+          </form>
+
+          <!-- Done -->
+          <div class="step done" data-step="4" hidden tabindex="-1" id="doneStep">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.6 2.5L16 9.5"/></svg>
+            <h3 id="doneTitle">¡Reserva confirmada!</h3>
+            <div id="doneDetails"></div>
+            <p class="muted" id="doneAcct" hidden>También la puedes ver y cancelar desde <button type="button" class="link-btn inline" data-open-acct>Mi cuenta</button>.</p>
+            <p class="muted" data-i18n="done.note">Si necesitas cambiar o cancelar tu cita, contáctanos indicando tu código de reserva.</p>
+            <div class="hero-ctas center">
+              <a class="btn btn-ghost" id="icsLink" download="fisioart-cita.ics" data-i18n="done.cal">Añadir a mi calendario</a>
+              <button class="btn btn-primary" type="button" id="again" data-i18n="done.again">Hacer otra reserva</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTAGRAM -->
+    <section class="section insta" aria-labelledby="insta-title">
+      <div class="wrap insta-grid">
+        <div class="insta-copy">
+          <p data-i18n="insta.eyebrow" class="eyebrow">Instagram</p>
+          <h2 data-i18n="insta.title" id="insta-title">Síguenos en @fisioart.scz</h2>
+          <p data-i18n="insta.body" class="muted">Consejos, ejercicios y el día a día en nuestras sedes y en los eventos deportivos.</p>
+          <a class="btn btn-ghost" id="instaLink" href="https://instagram.com/fisioart.scz" target="_blank" rel="noopener">Ver en Instagram</a>
+        </div>
+        <ul class="insta-photos" aria-label="Fotos de FisiOart">
+          <li><img data-img="hero" src="assets/manual-800.jpg" width="800" height="584" loading="lazy" alt="Terapia manual de muñeca y antebrazo"></li>
+          <li><img data-img="groups" src="assets/group-800.jpg" width="800" height="500" loading="lazy" alt="Clase grupal de estiramiento en un gimnasio"></li>
+          <li><img data-img="approach" src="assets/massage.jpg" width="960" height="640" loading="lazy" alt="Terapia con ultrasonido en la espalda"></li>
+          <li><img data-img="events" src="assets/sports-800.jpg" width="800" height="500" loading="lazy" alt="Estiramiento de pierna al aire libre en un evento"></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <header>
+          <p data-i18n="faq.eyebrow" class="eyebrow">Preguntas frecuentes</p>
+          <h2 data-i18n="faq.title" id="faq-title">Antes de reservar</h2>
+        </header>
+        <div class="faq-list">
+          <details data-faq="1"><summary data-i18n="faq.q1">¿Puedo reservar sin crear una cuenta?</summary><p data-i18n="faq.a1">Sí. Solo necesitas tu nombre y tu teléfono. La cuenta es opcional y sirve para no escribir tus datos cada vez y para ver o cancelar tus citas.</p></details>
+          <details data-faq="2"><summary data-i18n="faq.q2">¿Cómo cambio o cancelo mi cita?</summary><p data-i18n="faq.a2">Si reservaste con cuenta, entra en «Mi cuenta» y pulsa «Cambiar» o «Cancelar». Si reservaste sin cuenta, escríbenos por WhatsApp con tu código de reserva (por ejemplo, FA-4821) y te ayudamos.</p></details>
+          <details data-faq="3"><summary data-i18n="faq.q3">¿En qué sede me atienden?</summary><p data-i18n="faq.a3">Al reservar eliges la sede que prefieres: la sede central en Av. Piraí 340 o la segunda sede. Las dos tienen su enlace a Google Maps en la sección Sedes.</p></details>
+          <details data-faq="4"><summary data-i18n="faq.q4">¿Atienden empresas, equipos y eventos deportivos?</summary><p data-i18n="faq.a4">Sí. Damos clases grupales de movilidad, pausas activas y cobertura fisioterapéutica en carreras y eventos. Escríbenos por WhatsApp para cotizar.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section contact" id="contacto" aria-labelledby="contact-title">
+      <div class="wrap contact-grid">
+        <div>
+          <p class="eyebrow" data-i18n="contact.eyebrow">Contacto</p>
+          <h2 id="contact-title" data-i18n="contact.title">Hablemos de tu recuperación</h2>
+          <p class="muted" data-i18n="contact.sub">¿Dudas, eventos o planes para empresas? Escríbenos.</p>
+        </div>
+        <ul class="contact-list" id="contactList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <img src="assets/logo.png" alt="FisiOart" width="72" height="80" loading="lazy">
+      <p>© <span id="year"></span> FisiOart. <span data-i18n="footer.rights">Todos los derechos reservados.</span></p>
+      <nav class="footer-links" aria-label="Pie de página"><a href="admin.html">Acceso para el personal</a></nav>
+    </div>
+  </footer>
+
+
+  <dialog class="acct-dialog" id="acctDialog" aria-labelledby="acctTitle">
+    <div class="dlg-head">
+      <h2 id="acctTitle">Mi cuenta</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Cerrar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div id="acctAuth">
+      <p class="muted dlg-intro">Guarda tus datos una vez y reserva en segundos. También puedes reservar sin cuenta.</p>
+      <div class="tabs" role="tablist" aria-label="Acceso">
+        <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="loginForm">Iniciar sesión</button>
+        <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="registerForm" tabindex="-1">Crear cuenta</button>
+      </div>
+      <form id="loginForm" role="tabpanel" aria-labelledby="tab-login" novalidate>
+        <p class="form-error" role="alert"></p>
+        <div class="field"><label for="l-login">Teléfono o correo</label><input id="l-login" name="login" autocomplete="username" required></div>
+        <div class="field"><label for="l-password">Contraseña</label><span class="pw-wrap"><input id="l-password" name="password" type="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw="l-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></div>
+        <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+        <button type="button" class="link-btn forgot-link" id="forgotLink">¿Olvidaste tu contraseña?</button>
+      </form>
+      <div id="resetPanel" hidden>
+        <form id="forgotForm" novalidate>
+          <p class="muted">Te enviamos un código de 6 dígitos al correo de tu cuenta.</p>
+          <p class="form-error" role="alert"></p>
+          <div class="field"><label for="fg-login">Teléfono o correo de tu cuenta</label><input id="fg-login" name="login" autocomplete="username" required></div>
+          <button class="btn btn-primary btn-block" type="submit">Enviarme el código</button>
+        </form>
+        <form id="resetForm" novalidate hidden>
+          <p class="muted" id="resetIntro">Si tu cuenta tiene correo, te llegó un código de 6 dígitos. Vence en 15 minutos.</p>
+          <p class="demo-code" id="demoCode" hidden></p>
+          <p class="form-error" role="alert"></p>
+          <div class="field"><label for="rs-code">Código</label><input id="rs-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required></div>
+          <div class="field"><label for="rs-password">Nueva contraseña</label><span class="pw-wrap"><input id="rs-password" name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="rs-password-h"><button type="button" class="pw-toggle" data-pw="rs-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span><p class="helper" id="rs-password-h">Mínimo 6 caracteres.</p></div>
+          <button class="btn btn-primary btn-block" type="submit">Cambiar contraseña</button>
+          <button type="button" class="link-btn" id="resendCode">No me llegó: enviar otro código</button>
+        </form>
+        <div id="resetUnavailable" hidden>
+          <p>La recuperación por correo todavía no está activa. Escríbenos por WhatsApp y te ayudamos a entrar.</p>
+          <a class="btn btn-primary btn-block" id="resetWa" href="https://wa.link/ralseb" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+        </div>
+        <button type="button" class="link-btn" id="backToLogin">Volver a iniciar sesión</button>
+      </div>
+      <form id="registerForm" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
+        <p class="form-error" role="alert"></p>
+        <div class="field"><label for="r-name">Nombre completo <span class="req" aria-hidden="true">*</span></label><input id="r-name" name="name" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="r-phone">Teléfono / WhatsApp <span class="req" aria-hidden="true">*</span></label><input id="r-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div>
+        <div class="field"><label for="r-email">Correo electrónico <span class="opt">(opcional)</span></label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="r-email-h"><p class="helper" id="r-email-h">Agrégalo para poder recuperar tu contraseña si la olvidas.</p></div>
+        <div class="field"><label for="r-password">Contraseña <span class="req" aria-hidden="true">*</span></label><span class="pw-wrap"><input id="r-password" name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="r-password-h"><button type="button" class="pw-toggle" data-pw="r-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span><p class="helper" id="r-password-h">Mínimo 6 caracteres.</p></div>
+        <button class="btn btn-primary btn-block" type="submit">Crear cuenta</button>
+      </form>
+    </div>
+
+    <div id="acctProfile" hidden>
+      <p class="hello">Hola, <strong id="pName"></strong></p>
+      <h3 class="dlg-sub">Mis próximas citas</h3>
+      <div id="myBookings" aria-live="polite"></div>
+      <a class="btn btn-primary btn-block" href="#reservar" data-close>Reservar una cita</a>
+      <details class="edit-profile">
+        <summary>Editar mis datos</summary>
+        <form id="profileForm" novalidate>
+          <p class="form-error" role="alert"></p>
+          <div class="field"><label for="p-name">Nombre completo</label><input id="p-name" name="name" autocomplete="name" maxlength="80" required></div>
+          <div class="field"><label for="p-phone">Teléfono / WhatsApp</label><input id="p-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div>
+          <div class="field"><label for="p-email">Correo electrónico <span class="opt">(opcional)</span></label><input id="p-email" name="email" type="email" autocomplete="email" maxlength="120"></div>
+          <button class="btn btn-ghost btn-block" type="submit">Guardar cambios</button>
+        </form>
+      </details>
+      <button class="link-btn logout" type="button" id="logoutBtn">Cerrar sesión</button>
+    </div>
+  </dialog>
+  <a class="wa-fab" id="waFab" href="https://wa.link/ralseb" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a>
+  <nav class="action-bar" aria-label="Acciones rápidas">
+    <a class="btn btn-ghost" id="waBar" href="https://wa.link/ralseb" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>WhatsApp</a>
+    <a class="btn btn-primary" href="#reservar">Reservar cita</a>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="texts.js" defer></script>
+  <script src="demo-config.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>

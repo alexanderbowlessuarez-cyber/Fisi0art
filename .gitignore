@@ -1,0 +1,8 @@
+# Datos reales (reservas, cuentas, sesiones, fotos subidas): viven en el disco del servidor, nunca en el repositorio
+data/
+public/uploads/
+node_modules/
+*.zip
+/*.png
+.env
+*.json.tmp
