@@ -134,6 +134,10 @@ En la agenda (`/admin`) el recuadro **Avisos de reservas** muestra qué canales 
 
 Con la sesión iniciada, en «Mi cuenta» cada cita próxima tiene **Cambiar** y **Cancelar**. «Cambiar» abre el calendario de la misma sede y el mismo servicio; la cita conserva su código (por ejemplo FA-4821) y el horario anterior queda libre. En la agenda del personal aparece «Reprogramada (antes …)».
 
+## Vista previa en Vercel
+
+`vercel.json` publica solo la carpeta `public` como sitio estático. Ahí el sitio funciona en **modo demostración**: se ve completo y se puede reservar, crear cuenta y usar el panel (`/admin`, cualquier contraseña), pero todo queda guardado solo en el navegador de cada visitante. Sirve para mostrar el sitio; las reservas reales necesitan el servidor (Railway).
+
 ## Publicarlo en internet (Railway)
 
 El sitio es un solo programa de Node (`npm start`) que guarda todo lo que cambia (reservas, cuentas, sesiones, configuración editada en el panel y fotos subidas) en la carpeta `DATA_DIR`. En Railway esa carpeta es un **volumen** (disco permanente), así que nada se pierde al actualizar el sitio.
