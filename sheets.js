@@ -166,10 +166,12 @@ function create({ store, getConfig, recordCell, log = console }) {
   }
 
   // ---------- reservas ----------
-  // Como en la planilla de la clínica: "Daniel Gonzales 2:30" (hora en formato de 12 horas, solo si no es en punto).
-  const cellText = (b) => {
-    if (b.time.endsWith(':00')) return b.name;
+  // Como en la planilla de la clínica: "Daniel Gonzales 2:30" (hora en formato de 12 horas).
+  // Se omite solo si la cita es en punto y cae en la fila de su propia hora; si los horarios cambiaron y
+  // la cita quedó en otra fila (por ejemplo a las 7 p. m. en una planilla que termina a las 6), se muestra siempre.
+  const cellText = (b, rowHour) => {
     const [h, mi] = b.time.split(':').map(Number);
+    if (mi === 0 && h === rowHour) return b.name;
     return `${b.name} ${h % 12 || 12}:${String(mi).padStart(2, '0')}`;
   };
   const cellNote = (b) => [`Reserva web ${b.id}`, b.serviceName, `${b.time} (${b.duration} min)`, `Tel: ${b.phone}`, b.email ? `Correo: ${b.email}` : '', b.notes ? `Nota: ${b.notes}` : '', b.userId ? 'Reservó con cuenta' : ''].filter(Boolean).join('\n');
@@ -187,7 +189,7 @@ function create({ store, getConfig, recordCell, log = console }) {
     const cells = got.values?.[0] || [];
     let c = 0; while (c < maxCols && String(cells[c] || '').trim()) c++;
     if (c >= maxCols) throw new Error(`No hay columnas libres el ${b.date} a las ${hour}:00 en ${m.title}`);
-    await api('POST', ':batchUpdate', { requests: [{ updateCells: { start: { sheetId: m.sheetId, rowIndex: row, columnIndex: 2 + c }, rows: [{ values: [{ userEnteredValue: { stringValue: cellText(b) }, note: cellNote(b) }] }], fields: 'userEnteredValue,note' } }] });
+    await api('POST', ':batchUpdate', { requests: [{ updateCells: { start: { sheetId: m.sheetId, rowIndex: row, columnIndex: 2 + c }, rows: [{ values: [{ userEnteredValue: { stringValue: cellText(b, hour) }, note: cellNote(b) }] }], fields: 'userEnteredValue,note' } }] });
     return { tab: m.title, location: b.location || '', row, col: 2 + c };
   }
   async function clear(b) {
