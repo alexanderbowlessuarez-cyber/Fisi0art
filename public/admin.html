@@ -134,6 +134,10 @@
       if (d.startsWith(countryCode) && d.length > 8) return d;
       return countryCode + d.replace(/^0+/, '');         // número local
     }
+    // En computadora se abre WhatsApp Web directamente (wa.me pasa por api.whatsapp.com, que algunas redes bloquean);
+    // en el celular, wa.me abre la app de WhatsApp.
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+    const waLink = (num) => (isMobile ? `https://wa.me/${num}` : `https://web.whatsapp.com/send?phone=${num}`);
 
     // Demo mode: no server (opened as a file or as a static preview) -> read bookings saved by the demo site in this browser.
     let demo = false;
@@ -215,7 +219,7 @@
                 <label class="sr-only" for="st-${b.id}">Cambiar estado de ${esc(b.name)}</label>
                 <select id="st-${b.id}" data-id="${esc(b.id)}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
                 ${wa ? `<a href="tel:+${esc(wa)}">Llamar</a>` : ''}
-                ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+                ${wa ? `<a href="${waLink(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
               </div>
             </article>`; }).join('')}
         </section>`).join('');
