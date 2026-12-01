@@ -207,6 +207,7 @@ function rateLimited(key, max = 10) {
   const now = Date.now();
   const list = (hits.get(key) || []).filter((t) => now - t < 600000);
   list.push(now); hits.set(key, list);
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > 600000) hits.delete(k);
   return list.length > max;
 }
 const clientIp = (req) => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -472,7 +473,11 @@ async function handleApi(req, res, url) {
 
   // ----- admin -----
   if (p.startsWith('/api/admin/')) {
-    if (!isAdmin(req)) return send(res, 401, { error: 'unauthorized' });
+    if (!isAdmin(req)) {
+      // Demasiados intentos con contraseña incorrecta desde la misma dirección: se bloquea 10 minutos.
+      if (rateLimited('admin-fail:' + clientIp(req), 10)) return send(res, 429, { error: 'rate_limited' });
+      return send(res, 401, { error: 'unauthorized' });
+    }
 
     if (req.method === 'GET' && p === '/api/admin/site') {
       return send(res, 200, { config });
@@ -556,7 +561,10 @@ function serveStatic(req, res, url) {
   const file = path.normalize(path.join(base, isUpload ? rel.slice('/uploads'.length) : rel));
   if (!file.startsWith(base + path.sep)) return send(res, 403, 'Forbidden');
   fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) return send(res, 404, 'Not found');
+    if (err || !st.isFile()) {
+      const page = path.join(PUBLIC_DIR, '404.html');
+      return fs.readFile(page, (e2, html) => (e2 ? send(res, 404, 'Not found') : (res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }), res.end(html))));
+    }
     const ext = path.extname(file);
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
@@ -564,6 +572,8 @@ function serveStatic(req, res, url) {
       'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     });
     fs.createReadStream(file).pipe(res);
   });

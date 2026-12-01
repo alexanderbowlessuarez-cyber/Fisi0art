@@ -181,6 +181,14 @@
     state.serviceId = id;
     const r = $(`#svc-${CSS.escape(id)}`); if (r) r.checked = true;
     state.month = state.month || cfg.today.slice(0, 7);
+    // Si en el mes que se muestra ya no quedan días disponibles (por ejemplo, el último día del mes), se pasa al siguiente.
+    if (!state.date && state.month === cfg.today.slice(0, 7)) {
+      const [yy, mm] = state.month.split('-').map(Number);
+      const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+      let any = false;
+      for (let d = Number(cfg.today.slice(8, 10)); d <= last && !any; d++) any = isBookableDay(`${state.month}-${String(d).padStart(2, '0')}`);
+      if (!any) state.month = new Date(Date.UTC(yy, mm, 1)).toISOString().slice(0, 7);
+    }
     renderCalendar(); renderSlotsPlaceholder();
     if (!jump) return;
     if (needsSede()) { goStep(1); $('#e-location').textContent = 'Primero elige la sede donde quieres atenderte.'; return; }
@@ -388,6 +396,11 @@
     b.setAttribute('aria-pressed', String(show)); b.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
   });
 
+  // Los botones flotantes (WhatsApp / Reservar cita) se esconden mientras se reserva: en celulares pequeños tapaban los horarios.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => document.body.classList.toggle('booking-in-view', e.isIntersecting)).observe($('#reservar'));
+  }
+
   // ---------------- toast & reveal ----------------
   let toastTimer;
   function toast(msg) {
@@ -569,7 +582,7 @@
     const login = which === 'login';
     $('#tab-login').setAttribute('aria-selected', String(login)); $('#tab-register').setAttribute('aria-selected', String(!login));
     $('#tab-login').tabIndex = login ? 0 : -1; $('#tab-register').tabIndex = login ? -1 : 0;
-    $('#loginForm').hidden = !login; $('#registerForm').hidden = login;
+    $('#loginPanel').hidden = !login; $('#registerPanel').hidden = login;
   }
   $('#acctBtn').addEventListener('click', () => openAccount());
   document.addEventListener('click', (e) => { const o = e.target.closest('[data-open-acct]'); if (o) openAccount(o.dataset.openAcct || null); });

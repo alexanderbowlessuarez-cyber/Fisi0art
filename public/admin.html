@@ -51,7 +51,7 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <main class="wrap">
     <!-- Login -->
     <form class="login" id="login" hidden>
       <img src="assets/logo.png" alt="FisiOart">
@@ -69,6 +69,7 @@
     <div id="app" hidden>
       <header class="admin-head">
         <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="40" height="44"><span>FisiOart · Panel</span></a>
+        <h1 class="sr-only">Panel de FisiOart</h1>
         <div style="display:flex;gap:.5rem">
           <a class="btn btn-ghost btn-sm" href="index.html" target="_blank" rel="noopener">Ver sitio</a>
           <button class="btn btn-ghost btn-sm" id="exportBtn" type="button">Exportar CSV</button>
@@ -106,7 +107,7 @@
       </div>
       <div id="siteView" role="tabpanel" aria-labelledby="tabSite" hidden></div>
     </div>
-  </div>
+  </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="demo-config.js"></script>
@@ -180,6 +181,7 @@
     });
     async function load() {
       const r = await api('/api/admin/bookings?from=' + encodeURIComponent($('#from').value || ''));
+      if (r.status === 429) { showLogin('Demasiados intentos con contraseña incorrecta. Espera 10 minutos e inténtalo de nuevo.'); return false; }
       if (r.status === 401) { showLogin(token ? 'Contraseña incorrecta o sesión expirada.' : ''); return false; }
       if (!r.ok) { toast('No se pudo cargar la agenda.'); return false; }
       all = (await r.json()).bookings; render(); loadSheetStatus(); return true;

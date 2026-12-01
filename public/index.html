@@ -321,16 +321,19 @@
     <div id="acctAuth">
       <p class="muted dlg-intro">Guarda tus datos una vez y reserva en segundos. También puedes reservar sin cuenta.</p>
       <div class="tabs" role="tablist" aria-label="Acceso">
-        <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="loginForm">Iniciar sesión</button>
-        <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="registerForm" tabindex="-1">Crear cuenta</button>
+        <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="loginPanel">Iniciar sesión</button>
+        <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="registerPanel" tabindex="-1">Crear cuenta</button>
       </div>
-      <form id="loginForm" role="tabpanel" aria-labelledby="tab-login" novalidate>
+      <div id="loginPanel" role="tabpanel" aria-labelledby="tab-login">
+      <form id="loginForm" novalidate>
         <p class="form-error" role="alert"></p>
         <div class="field"><label for="l-login">Teléfono o correo</label><input id="l-login" name="login" autocomplete="username" required></div>
         <div class="field"><label for="l-password">Contraseña</label><span class="pw-wrap"><input id="l-password" name="password" type="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw="l-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></div>
         <button class="btn btn-primary btn-block" type="submit">Entrar</button>
       </form>
-      <form id="registerForm" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
+      </div>
+      <div id="registerPanel" role="tabpanel" aria-labelledby="tab-register" hidden>
+      <form id="registerForm" novalidate>
         <p class="form-error" role="alert"></p>
         <div class="field"><label for="r-name">Nombre completo <span class="req" aria-hidden="true">*</span></label><input id="r-name" name="name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="r-phone">Teléfono / WhatsApp <span class="req" aria-hidden="true">*</span></label><input id="r-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div>
@@ -338,6 +341,7 @@
         <div class="field"><label for="r-password">Contraseña <span class="req" aria-hidden="true">*</span></label><span class="pw-wrap"><input id="r-password" name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="r-password-h"><button type="button" class="pw-toggle" data-pw="r-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span><p class="helper" id="r-password-h">Mínimo 6 caracteres.</p></div>
         <button class="btn btn-primary btn-block" type="submit">Crear cuenta</button>
       </form>
+      </div>
     </div>
 
     <div id="acctProfile" hidden>
@@ -358,11 +362,13 @@
       <button class="link-btn logout" type="button" id="logoutBtn">Cerrar sesión</button>
     </div>
   </dialog>
+  <aside class="quick-actions" aria-label="Contacto rápido">
   <a class="wa-fab" id="waFab" href="https://wa.link/ralseb" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg><span>WhatsApp</span></a>
-  <nav class="action-bar" aria-label="Acciones rápidas">
+  <div class="action-bar">
     <a class="btn btn-ghost" id="waBar" href="https://wa.link/ralseb" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>WhatsApp</a>
     <a class="btn btn-primary" href="#reservar">Reservar cita</a>
-  </nav>
+  </div>
+  </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="texts.js" defer></script>
   <script src="demo-config.js" defer></script>

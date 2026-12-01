@@ -455,3 +455,8 @@ a { color: inherit; }
 .ed-savebar.dirty p { color: var(--accent); }
 .ed-savebar > div { display: flex; gap: .5rem; }
 #siteView[hidden] .ed-savebar { display: none; }
+
+/* Botones flotantes fuera de la vista mientras se reserva */
+.wa-fab, .action-bar { transition: transform .25s var(--ease), opacity .25s var(--ease), visibility .25s; }
+body.booking-in-view .wa-fab { transform: translateY(150%); opacity: 0; visibility: hidden; }
+body.booking-in-view .action-bar { transform: translateY(110%); visibility: hidden; }
