@@ -494,21 +494,6 @@
         this.setSession(u.id); return reply(200, { ok: true, user: pub(u) });
       }
       if (action === 'logout') { this.setSession(''); return reply(200, { ok: true }); }
-      if (action === 'forgot') {
-        const u = find(body.login);
-        if (!u || !u.email) return reply(200, { ok: true });
-        u.reset = { code: String(100000 + Math.floor(Math.random() * 900000)), expires: Date.now() + 15 * 60000, attempts: 0 };
-        this.saveUsers(users);
-        return reply(200, { ok: true, demoCode: u.reset.code }); // demo only: no e-mail is sent, the code is shown on screen
-      }
-      if (action === 'reset') {
-        const u = find(body.login);
-        if (!u || !u.reset || u.reset.expires < Date.now()) return reply(400, { error: 'invalid_code' });
-        if (String(body.password || '').length < 6) return reply(422, { error: 'validation' });
-        if (u.reset.code !== String(body.code).trim()) { u.reset.attempts += 1; if (u.reset.attempts >= 5) delete u.reset; this.saveUsers(users); return reply(400, { error: 'invalid_code' }); }
-        u.hash = hash(body.password); delete u.reset; this.saveUsers(users); this.setSession(u.id);
-        return reply(200, { ok: true, user: pub(u) });
-      }
       const u = users.find((x) => x.id === this.session()); if (!u) return reply(401, { error: 'not_logged_in' });
       if (action === 'me') {
         const today = this.now().date;
@@ -631,7 +616,7 @@
   });
   $('#logoutBtn').addEventListener('click', async () => {
     try { await api.account('logout'); } catch {}
-    me = null; renderAccountUI(); dlg.close(); toast('Sesión cerrada');
+    me = null; selectTab('login'); renderAccountUI(); dlg.close(); toast('Sesión cerrada');
   });
   function prefillIfBooking() { if (state.step === 3) { ['name', 'phone', 'email'].forEach((k) => { fields[k].value = ''; setError(k, ''); }); prefillFromAccount(); } }
   $('#myBookings').addEventListener('click', async (e) => {
@@ -684,71 +669,6 @@
     } catch { toast('No pudimos cambiar la cita. Inténtalo de nuevo o escríbenos por WhatsApp.'); }
     finally { btn.classList.remove('is-loading'); btn.disabled = !state.time; }
   }, true);
-
-  // ---------------- Olvidé mi contraseña ----------------
-  let resetLogin = '';
-  function showResetPanel(stage) {
-    const avail = api.demo || cfg?.features?.passwordReset;
-    $('#loginForm').hidden = true; $('.tabs').hidden = true; $('.dlg-intro').hidden = true;
-    $('#resetPanel').hidden = false;
-    $('#resetUnavailable').hidden = !!avail;
-    $('#forgotForm').hidden = !avail || stage !== 'ask';
-    $('#resetForm').hidden = !avail || stage !== 'code';
-    $('#acctTitle').textContent = 'Recuperar contraseña';
-    const wa = cfg?.business?.whatsappUrl; if (wa) $('#resetWa').href = wa;
-    (stage === 'code' ? $('#rs-code') : avail ? $('#fg-login') : $('#resetWa')).focus();
-  }
-  function hideResetPanel() {
-    $('#resetPanel').hidden = true; $('.tabs').hidden = false; $('.dlg-intro').hidden = false;
-    $('#acctTitle').textContent = 'Mi cuenta'; $('#demoCode').hidden = true;
-    $$('#resetPanel form').forEach((f) => { f.reset(); f.querySelector('.form-error').textContent = ''; });
-    selectTab('login');
-  }
-  $('#forgotLink').addEventListener('click', () => { $('#fg-login').value = $('#l-login').value; showResetPanel('ask'); });
-  $('#backToLogin').addEventListener('click', () => { hideResetPanel(); $('#l-login').focus(); });
-  dlg.addEventListener('close', () => { if (!$('#resetPanel').hidden) hideResetPanel(); });
-  async function requestCode(login, errEl, btn) {
-    errEl.textContent = '';
-    btn.classList.add('is-loading'); btn.disabled = true;
-    try {
-      const r = await api.account('forgot', { login });
-      const data = await r.json().catch(() => ({}));
-      if (r.status === 503) { showResetPanel('unavailable'); return false; }
-      if (r.status === 429) { errEl.textContent = t('err.rate'); return false; }
-      if (r.status === 502) { errEl.textContent = 'No pudimos enviar el correo ahora. Inténtalo en unos minutos o escríbenos por WhatsApp.'; return false; }
-      if (!r.ok) throw new Error();
-      $('#demoCode').hidden = !data.demoCode;
-      if (data.demoCode) $('#demoCode').textContent = `Demostración: no se envía correo. Tu código es ${data.demoCode}.`;
-      return true;
-    } catch { errEl.textContent = 'No pudimos conectar. Inténtalo de nuevo.'; return false; }
-    finally { btn.classList.remove('is-loading'); btn.disabled = false; }
-  }
-  $('#forgotForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); const f = e.target; const err = f.querySelector('.form-error');
-    if (!f.login.value.trim()) { err.textContent = 'Escribe el teléfono o el correo de tu cuenta.'; f.login.focus(); return; }
-    resetLogin = f.login.value.trim();
-    if (await requestCode(resetLogin, err, f.querySelector('[type="submit"]'))) showResetPanel('code');
-  });
-  $('#resendCode').addEventListener('click', async (e) => {
-    const err = $('#resetForm .form-error');
-    if (await requestCode(resetLogin, err, e.currentTarget)) toast('Te enviamos un código nuevo.');
-  });
-  $('#resetForm').addEventListener('submit', async (e) => {
-    e.preventDefault(); const f = e.target; const err = f.querySelector('.form-error'); err.textContent = '';
-    if (!/^\d{6}$/.test(f.code.value.trim())) { err.textContent = 'El código tiene 6 números.'; f.code.focus(); return; }
-    if (f.password.value.length < 6) { err.textContent = 'La contraseña debe tener al menos 6 caracteres.'; f.password.focus(); return; }
-    const btn = f.querySelector('[type="submit"]'); btn.classList.add('is-loading'); btn.disabled = true;
-    try {
-      const r = await api.account('reset', { login: resetLogin, code: f.code.value.trim(), password: f.password.value });
-      if (r.status === 400) { err.textContent = 'El código no es correcto o ya venció. Revísalo o pide uno nuevo.'; f.code.focus(); return; }
-      if (r.status === 429) { err.textContent = t('err.rate'); return; }
-      if (!r.ok) throw new Error();
-      hideResetPanel(); await refreshMe(); prefillIfBooking();
-      toast('Contraseña cambiada. Ya iniciaste sesión.');
-      $('#acctProfile .btn').focus();
-    } catch { err.textContent = 'No pudimos conectar. Inténtalo de nuevo.'; }
-    finally { btn.classList.remove('is-loading'); btn.disabled = false; }
-  });
 
   // ---------------- init ----------------
   applyLang();

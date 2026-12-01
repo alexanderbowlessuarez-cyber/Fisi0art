@@ -329,35 +329,12 @@
         <div class="field"><label for="l-login">Teléfono o correo</label><input id="l-login" name="login" autocomplete="username" required></div>
         <div class="field"><label for="l-password">Contraseña</label><span class="pw-wrap"><input id="l-password" name="password" type="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw="l-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></div>
         <button class="btn btn-primary btn-block" type="submit">Entrar</button>
-        <button type="button" class="link-btn forgot-link" id="forgotLink">¿Olvidaste tu contraseña?</button>
       </form>
-      <div id="resetPanel" hidden>
-        <form id="forgotForm" novalidate>
-          <p class="muted">Te enviamos un código de 6 dígitos al correo de tu cuenta.</p>
-          <p class="form-error" role="alert"></p>
-          <div class="field"><label for="fg-login">Teléfono o correo de tu cuenta</label><input id="fg-login" name="login" autocomplete="username" required></div>
-          <button class="btn btn-primary btn-block" type="submit">Enviarme el código</button>
-        </form>
-        <form id="resetForm" novalidate hidden>
-          <p class="muted" id="resetIntro">Si tu cuenta tiene correo, te llegó un código de 6 dígitos. Vence en 15 minutos.</p>
-          <p class="demo-code" id="demoCode" hidden></p>
-          <p class="form-error" role="alert"></p>
-          <div class="field"><label for="rs-code">Código</label><input id="rs-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required></div>
-          <div class="field"><label for="rs-password">Nueva contraseña</label><span class="pw-wrap"><input id="rs-password" name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="rs-password-h"><button type="button" class="pw-toggle" data-pw="rs-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span><p class="helper" id="rs-password-h">Mínimo 6 caracteres.</p></div>
-          <button class="btn btn-primary btn-block" type="submit">Cambiar contraseña</button>
-          <button type="button" class="link-btn" id="resendCode">No me llegó: enviar otro código</button>
-        </form>
-        <div id="resetUnavailable" hidden>
-          <p>La recuperación por correo todavía no está activa. Escríbenos por WhatsApp y te ayudamos a entrar.</p>
-          <a class="btn btn-primary btn-block" id="resetWa" href="https://wa.link/ralseb" target="_blank" rel="noopener">Escribir por WhatsApp</a>
-        </div>
-        <button type="button" class="link-btn" id="backToLogin">Volver a iniciar sesión</button>
-      </div>
       <form id="registerForm" role="tabpanel" aria-labelledby="tab-register" novalidate hidden>
         <p class="form-error" role="alert"></p>
         <div class="field"><label for="r-name">Nombre completo <span class="req" aria-hidden="true">*</span></label><input id="r-name" name="name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="r-phone">Teléfono / WhatsApp <span class="req" aria-hidden="true">*</span></label><input id="r-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" required></div>
-        <div class="field"><label for="r-email">Correo electrónico <span class="opt">(opcional)</span></label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="r-email-h"><p class="helper" id="r-email-h">Agrégalo para poder recuperar tu contraseña si la olvidas.</p></div>
+        <div class="field"><label for="r-email">Correo electrónico <span class="opt">(opcional)</span></label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="120"></div>
         <div class="field"><label for="r-password">Contraseña <span class="req" aria-hidden="true">*</span></label><span class="pw-wrap"><input id="r-password" name="password" type="password" autocomplete="new-password" minlength="6" required aria-describedby="r-password-h"><button type="button" class="pw-toggle" data-pw="r-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span><p class="helper" id="r-password-h">Mínimo 6 caracteres.</p></div>
         <button class="btn btn-primary btn-block" type="submit">Crear cuenta</button>
       </form>

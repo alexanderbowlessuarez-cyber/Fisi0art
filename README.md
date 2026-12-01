@@ -100,10 +100,9 @@ GOOGLE_SHEET_ID="el-id-de-la-planilla" GOOGLE_SERVICE_ACCOUNT="/ruta/a/la-clave.
 
 Las horas de la agenda salen de los horarios de los servicios. Para fijarlas (por ejemplo de 9 a 19 como la planilla actual), agrega a `config.json`: `"sheet": { "startHour": 9, "endHour": 19, "columns": 5 }` antes de la primera reserva.
 
-## Avisos al personal y recuperación de contraseña
+## Avisos al personal
 
 El servidor avisa al personal de cada **reserva nueva**, **cita reprogramada** y **cancelación hecha por el paciente**, por correo, por WhatsApp o por los dos.
-El mismo correo sirve para enviar a los pacientes el **código de 6 dígitos** de «¿Olvidaste tu contraseña?». Sin correo configurado, el sitio les dice que escriban por WhatsApp.
 
 Todo se configura con variables de entorno al arrancar el servidor (no van en `config.json` porque son claves):
 

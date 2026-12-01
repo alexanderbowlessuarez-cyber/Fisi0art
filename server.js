@@ -332,7 +332,6 @@ async function handleApi(req, res, url) {
     const { business, services, maxDaysAhead, closedDates, timezone } = config;
     return send(res, 200, {
       business, maxDaysAhead, closedDates, timezone, today: nowInClinic().date, content: config.content || {},
-      features: { passwordReset: notify.smtpConfigured() },
       services: services.filter((s) => s.active !== false).map(({ id, name, description, duration, price, schedule, pool }) => ({
         id, name, description, duration, price, group: pool === 'group',
         days: Object.keys(schedule).filter((d) => schedule[d].length).map(Number),
@@ -410,50 +409,6 @@ async function handleApi(req, res, url) {
       startSession(req, res, user);
       console.log(`[account] new ${name}`);
       return send(res, 201, { ok: true, user: publicUser(user) });
-    }
-    if (req.method === 'POST' && p === '/api/account/forgot') {
-      if (rateLimited('forgot:' + clientIp(req), 5)) return send(res, 429, { error: 'rate_limited' });
-      if (!notify.smtpConfigured()) return send(res, 503, { error: 'email_not_configured' });
-      let body; try { body = await readJson(req); } catch { return send(res, 400, { error: 'invalid_request' }); }
-      const user = findUserByLogin(body.login);
-      // Same answer whether or not the account exists, so nobody can probe for accounts.
-      if (user && user.email) {
-        const code = String(crypto.randomInt(100000, 1000000));
-        user.reset = { hash: crypto.createHash('sha256').update(user.id + code).digest('hex'), expires: Date.now() + 15 * 60000, attempts: 0 };
-        saveUsers();
-        try {
-          await notify.sendMail({ to: user.email, subject: `Tu código de FisiOart: ${code}`,
-            text: `Hola ${user.name.split(' ')[0]},\n\nTu código para cambiar la contraseña de tu cuenta de FisiOart es:\n\n${code}\n\nVence en 15 minutos. Si no lo pediste, ignora este correo: tu contraseña no cambia.\n\nFisiOart` });
-        } catch (e) {
-          console.error('[reset] no se pudo enviar el correo:', e.message);
-          return send(res, 502, { error: 'email_failed' });
-        }
-      }
-      return send(res, 200, { ok: true });
-    }
-    if (req.method === 'POST' && p === '/api/account/reset') {
-      if (rateLimited('reset:' + clientIp(req), 15)) return send(res, 429, { error: 'rate_limited' });
-      let body; try { body = await readJson(req); } catch { return send(res, 400, { error: 'invalid_request' }); }
-      const user = findUserByLogin(body.login);
-      const code = String(body.code || '').replace(/\s/g, '');
-      const password = String(body.password || '');
-      if (!user || !user.reset || user.reset.expires < Date.now()) return send(res, 400, { error: 'invalid_code' });
-      if (password.length < 6) return send(res, 422, { error: 'validation', fields: { password: 'short' } });
-      user.reset.attempts += 1;
-      const given = crypto.createHash('sha256').update(user.id + code).digest('hex');
-      const ok = crypto.timingSafeEqual(Buffer.from(given, 'hex'), Buffer.from(user.reset.hash, 'hex'));
-      if (!ok) {
-        if (user.reset.attempts >= 5) delete user.reset;
-        saveUsers();
-        return send(res, 400, { error: 'invalid_code' });
-      }
-      Object.assign(user, hashPassword(password));
-      delete user.reset;
-      saveUsers();
-      for (const [k, v] of Object.entries(sessions)) if (v.userId === user.id) delete sessions[k];
-      startSession(req, res, user);
-      console.log(`[account] password reset ${user.name}`);
-      return send(res, 200, { ok: true, user: publicUser(user) });
     }
     if (req.method === 'POST' && p === '/api/account/logout') {
       const token = parseCookies(req).fa_session;
@@ -561,7 +516,7 @@ async function handleApi(req, res, url) {
       return send(res, 200, await sheets.status());
     }
     if (req.method === 'GET' && p === '/api/admin/notify-status') {
-      return send(res, 200, { email: notify.smtpConfigured() && notify.staffEmails().length > 0, whatsapp: notify.whatsappConfigured(), passwordReset: notify.smtpConfigured() });
+      return send(res, 200, { email: notify.smtpConfigured() && notify.staffEmails().length > 0, whatsapp: notify.whatsappConfigured() });
     }
     if (req.method === 'POST' && p === '/api/admin/notify-test') {
       const results = await notify.notifyStaff('Prueba de avisos de FisiOart', 'Si recibes este mensaje, los avisos de reservas nuevas están funcionando.');
