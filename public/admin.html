@@ -122,6 +122,19 @@
     $('#from').value = iso(today);
 
     function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3500); }
+    // Número internacional para WhatsApp y llamadas. Los pacientes suelen escribir el número local
+    // (p. ej. 70012345), sin el código de país: se agrega el de Bolivia (591) o el de config (business.countryCode).
+    let countryCode = '591';
+    function intlNumber(phone) {
+      const raw = String(phone || '').trim();
+      let d = raw.replace(/[^\d]/g, '');
+      if (!d) return '';
+      if (raw.startsWith('+')) return d;                 // ya viene con código de país
+      if (d.startsWith('00')) return d.slice(2);         // 00 + código de país
+      if (d.startsWith(countryCode) && d.length > 8) return d;
+      return countryCode + d.replace(/^0+/, '');         // número local
+    }
+
     // Demo mode: no server (opened as a file or as a static preview) -> read bookings saved by the demo site in this browser.
     let demo = false;
     try { const r = await fetch('/api/config'); demo = !(r.ok && (r.headers.get('content-type') || '').includes('json')); } catch { demo = true; }
@@ -192,7 +205,7 @@
         <section class="day-group">
           <h2>${esc(new Intl.DateTimeFormat('es', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + 'T00:00:00Z')))}</h2>
           ${items.map((b) => {
-            const wa = b.phone.replace(/[^\d]/g, '');
+            const wa = intlNumber(b.phone);
             return `<article class="bk ${esc(b.status)}">
               <time>${esc(b.time)}</time>
               <div class="who"><strong>${esc(b.name)}</strong><small>${esc(b.serviceName)} · ${b.duration} min · <b>${esc(b.id)}</b>${b.location ? ' · ' + esc(b.location) : ''}${b.userId ? ' · Con cuenta' : ''}${b.rescheduledFrom ? ` · Reprogramada (antes ${esc(b.rescheduledFrom.date.split('-').reverse().join('/'))} ${esc(b.rescheduledFrom.time)})` : ''}</small><small>${esc(b.phone)}${b.email ? ' · ' + esc(b.email) : ''}</small></div>
@@ -201,7 +214,7 @@
               <div class="bk-actions">
                 <label class="sr-only" for="st-${b.id}">Cambiar estado de ${esc(b.name)}</label>
                 <select id="st-${b.id}" data-id="${esc(b.id)}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v}</option>`).join('')}</select>
-                <a href="tel:${esc(b.phone.replace(/[^\d+]/g, ''))}">Llamar</a>
+                ${wa ? `<a href="tel:+${esc(wa)}">Llamar</a>` : ''}
                 ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
               </div>
             </article>`; }).join('')}
@@ -248,6 +261,7 @@
 
     (demo ? Promise.resolve(window.FISIOART_CONFIG) : fetch('/api/config').then((r) => r.json())).then((c) => {
       services = c.services;
+      if (c.business?.countryCode) { countryCode = String(c.business.countryCode).replace(/[^\d]/g, '') || countryCode; render(); }
       $('#locFilter').insertAdjacentHTML('beforeend', (c.business.locations || []).map((l) => `<option>${esc(l.label)}</option>`).join(''));
       $('#svcFilter').insertAdjacentHTML('beforeend', services.map((s) => `<option value="${esc(s.id)}">${esc(s.name.es)}</option>`).join(''));
     });
