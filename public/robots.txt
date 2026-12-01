@@ -3,3 +3,5 @@ Allow: /
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
+
+Sitemap: https://fisioartscz.com/sitemap.xml
