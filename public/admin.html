@@ -90,13 +90,6 @@
         <div class="field" style="flex:1"><label for="q">Buscar</label><input id="q" type="search" placeholder="Nombre, teléfono o código"></div>
         <button class="btn btn-primary btn-sm" id="refresh" type="button">Actualizar</button>
       </div>
-      <section class="notify-box" id="notifyBox" aria-labelledby="notifyTitle">
-        <div>
-          <h2 id="notifyTitle">Avisos de reservas</h2>
-          <p id="notifyStatus" class="muted">Comprobando…</p>
-        </div>
-        <button class="btn btn-ghost btn-sm" id="notifyTest" type="button">Enviar aviso de prueba</button>
-      </section>
       <section class="notify-box" id="sheetBox" aria-labelledby="sheetTitle">
         <div>
           <h2 id="sheetTitle">Planilla de Google Sheets</h2>
@@ -148,11 +141,6 @@
     if (demo) { $('#demoNote').hidden = false; $('#demoBanner').hidden = false; }
     window.FA_ADMIN = { api: (...args) => api(...args), demo, toast, esc };
 
-    // Estado de los avisos al personal (correo y WhatsApp)
-    const channelText = (s) => {
-      const parts = [s.email ? 'Correo: activo' : 'Correo: sin configurar', s.whatsapp ? 'WhatsApp: activo' : 'WhatsApp: sin configurar'];
-      return parts.join(' · ') + (s.email || s.whatsapp ? '. Te avisamos de cada reserva nueva, cambio o cancelación.' : '. Configúralos en el servidor para recibir cada reserva nueva (ver README).');
-    };
     async function loadSheetStatus() {
       if (demo) { $('#sheetStatus').textContent = 'En la demostración no hay planilla. Al publicar el sitio y conectar Google Sheets, cada reserva aparece sola en la agenda de la sede.'; return; }
       const r = await api('/api/admin/sheet-status'); if (!r.ok) return;
@@ -173,26 +161,11 @@
       } catch { toast('No se pudo sincronizar.'); }
       finally { btn.disabled = false; btn.textContent = 'Sincronizar reservas'; loadSheetStatus(); }
     });
-    async function loadNotifyStatus() {
-      if (demo) { $('#notifyStatus').textContent = 'En la demostración no se envían avisos. Se activan al publicar el sitio y configurar el correo o WhatsApp.'; $('#notifyTest').hidden = true; return; }
-      const r = await api('/api/admin/notify-status');
-      if (r.ok) $('#notifyStatus').textContent = channelText(await r.json());
-    }
-    $('#notifyTest').addEventListener('click', async (e) => {
-      const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Enviando…';
-      try {
-        const r = await api('/api/admin/notify-test', { method: 'POST', body: '{}' });
-        const { results } = await r.json();
-        toast(`Correo: ${results.email} · WhatsApp: ${results.whatsapp}`);
-      } catch { toast('No se pudo enviar la prueba.'); }
-      finally { btn.disabled = false; btn.textContent = 'Enviar aviso de prueba'; }
-    });
-
     async function load() {
       const r = await api('/api/admin/bookings?from=' + encodeURIComponent($('#from').value || ''));
       if (r.status === 401) { showLogin(token ? 'Contraseña incorrecta o sesión expirada.' : ''); return false; }
       if (!r.ok) { toast('No se pudo cargar la agenda.'); return false; }
-      all = (await r.json()).bookings; render(); loadNotifyStatus(); loadSheetStatus(); return true;
+      all = (await r.json()).bookings; render(); loadSheetStatus(); return true;
     }
     function showLogin(msg) { $('#app').hidden = true; $('#login').hidden = false; $('#pw-err').textContent = msg || ''; $('#pw').focus(); }
 
