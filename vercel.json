@@ -54,5 +54,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "fisi0art-juky.vercel.app"
+        }
+      ],
+      "destination": "https://www.fisioartscz.com/:path*",
+      "permanent": true
+    }
   ]
 }
