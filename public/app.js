@@ -22,7 +22,7 @@
     $$('[data-i18n-alt]').forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $('#menuBtn').setAttribute('aria-label', t('aria.menu'));
-    if (cfg) { renderServices(); renderServiceOptions(); renderContact(); renderSedes(); renderCalendar(); if (state.date) loadSlots(); renderSummary(); }
+    if (cfg) { renderServices(); renderServiceOptions(); renderContact(); renderTeam(); renderSedes(); renderCalendar(); if (state.date) loadSlots(); renderSummary(); }
   }
 
   // Fotos reemplazadas desde el panel
@@ -95,6 +95,23 @@
         <input type="radio" name="service" id="svc-${esc(s.id)}" value="${esc(s.id)}" ${state.serviceId === s.id ? 'checked' : ''}>
         <label for="svc-${esc(s.id)}"><strong>${esc(L(s.name))}</strong><small>${s.duration} ${t('svc.min')}${s.group ? ' · ' + t('svc.group') : ''}${s.price ? ' · ' + esc(s.price) : ''}</small></label>
       </div>`).join('');
+  }
+
+  // Nuestro equipo (se edita en el panel, pestaña «Sitio web»). Sin terapeutas, la sección no se muestra.
+  function renderTeam() {
+    const team = (cfg.team || []).filter((m) => m && m.name);
+    $('#equipo').hidden = !team.length; $('#navTeam').hidden = !team.length;
+    const initials = (n) => n.split(/\s+/).filter((w) => w && !w.endsWith('.')).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    const many = locs().length > 1;
+    $('#teamList').innerHTML = team.map((m) => `
+      <li class="team-card">
+        ${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy" width="600" height="750">` : `<span class="team-ph" aria-hidden="true">${esc(initials(m.name))}</span>`}
+        <div class="team-info">
+          <h3>${esc(m.name)}</h3>
+          ${m.role ? `<p>${esc(m.role)}</p>` : ''}
+          ${many && m.location ? `<small>${esc(m.location)}</small>` : ''}
+        </div>
+      </li>`).join('');
   }
 
   const locs = () => cfg.business.locations || [];
@@ -456,7 +473,7 @@
       const c = this.raw;
       return {
         business: c.business, maxDaysAhead: c.maxDaysAhead, closedDates: c.closedDates, timezone: c.timezone, today: this.now().date,
-        content: c.content || {},
+        content: c.content || {}, team: c.team || [],
         services: c.services.filter((s) => s.active !== false).map(({ id, name, description, duration, price, schedule, pool }) => ({
           id, name, description, duration, price, group: pool === 'group',
           days: Object.keys(schedule).filter((d) => schedule[d].length).map(Number),

@@ -303,6 +303,18 @@ function validateSiteConfig(input) {
   out.minNoticeHours = minNotice; out.maxDaysAhead = maxDays; out.slotMinutes = slot;
   out.closedDates = [...new Set((Array.isArray(r.closedDates) ? r.closedDates : []).map((d) => str(d, 10)).filter(isValidDate))].sort();
 
+  // Nuestro equipo: foto, nombre, especialidad y sede (opcional) de cada terapeuta
+  const team = Array.isArray(input.team) ? input.team.slice(0, 40) : [];
+  out.team = team.map((m, i) => {
+    const name = str(m?.name, 80);
+    if (!name) errors.push(`Equipo, terapeuta ${i + 1}: falta el nombre`);
+    let location = str(m?.location, 60);
+    const ren = renames.find(([from]) => from === location); if (ren) location = ren[1];
+    if (!labels.has(location)) location = '';
+    const photo = str(m?.photo, 600);
+    return { name, role: str(m?.role, 120), location, photo: photo && store.isUpload(photo) ? photo : '' };
+  });
+
   // Textos y fotos
   const content = {};
   const inC = input.content && typeof input.content === 'object' ? input.content : {};
@@ -332,7 +344,7 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && p === '/api/config') {
     const { business, services, maxDaysAhead, closedDates, timezone } = config;
     return send(res, 200, {
-      business, maxDaysAhead, closedDates, timezone, today: nowInClinic().date, content: config.content || {},
+      business, maxDaysAhead, closedDates, timezone, today: nowInClinic().date, content: config.content || {}, team: config.team || [],
       services: services.filter((s) => s.active !== false).map(({ id, name, description, duration, price, schedule, pool }) => ({
         id, name, description, duration, price, group: pool === 'group',
         days: Object.keys(schedule).filter((d) => schedule[d].length).map(Number),

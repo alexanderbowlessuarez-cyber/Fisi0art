@@ -19,6 +19,7 @@
     ['Cifras bajo el título', [['proof.1n', 'Cifra 1'], ['proof.1t', 'Texto de la cifra 1'], ['proof.2n', 'Cifra 2'], ['proof.2t', 'Texto de la cifra 2'], ['proof.3n', 'Cifra 3'], ['proof.3t', 'Texto de la cifra 3']]],
     ['Servicios', [['services.eyebrow', 'Etiqueta'], ['services.title', 'Título']]],
     ['Nuestro enfoque', [['approach.eyebrow', 'Etiqueta'], ['approach.title', 'Título'], ['approach.s1t', 'Paso 1: título'], ['approach.s1', 'Paso 1: texto', true], ['approach.s2t', 'Paso 2: título'], ['approach.s2', 'Paso 2: texto', true], ['approach.s3t', 'Paso 3: título'], ['approach.s3', 'Paso 3: texto', true]]],
+    ['Nuestro equipo', [['team.eyebrow', 'Etiqueta'], ['team.title', 'Título'], ['team.sub', 'Texto']]],
     ['Grupos y empresas', [['groups.eyebrow', 'Etiqueta'], ['groups.title', 'Título'], ['groups.body', 'Texto', true], ['groups.cta1', 'Botón principal'], ['groups.cta2', 'Botón secundario']]],
     ['Sedes', [['sedes.eyebrow', 'Etiqueta'], ['sedes.title', 'Título'], ['sedes.sub', 'Texto']]],
     ['Reserva en línea', [['booking.eyebrow', 'Etiqueta'], ['booking.title', 'Título'], ['booking.sub', 'Texto']]],
@@ -93,13 +94,13 @@
       <div class="error-summary" id="siteErrors" tabindex="-1" hidden></div>
       <div class="ed-layout">
         <nav class="ed-nav" aria-label="Partes del sitio">
-          <a href="#ed-texts">Textos</a><a href="#ed-photos">Fotos</a><a href="#ed-services">Servicios y horarios</a>
+          <a href="#ed-texts">Textos</a><a href="#ed-photos">Fotos</a><a href="#ed-team">Equipo</a><a href="#ed-services">Servicios y horarios</a>
           <a href="#ed-sedes">Sedes</a><a href="#ed-contact">Contacto</a><a href="#ed-rules">Reglas de reserva</a>
         </nav>
         <div class="ed-main">
           <section class="ed-sec" id="ed-texts" aria-labelledby="ed-texts-h">
             <h2 id="ed-texts-h">Textos</h2>
-            <p class="muted">Cambia lo que dice cada sección. Si dejas un campo vacío, vuelve al texto original. Las cifras de servicios y de sedes se cuentan solas si no las cambias. En el título principal escribe la palabra entre asteriscos (<code>*moverte*</code>) para resaltarla en color. Una pregunta frecuente vacía no se muestra.</p>
+            <p class="muted">Cambia lo que dice cada sección. Si dejas un campo vacío, ese texto no se muestra en el sitio; para recuperarlo usa «Volver al texto original». Las cifras de servicios y de sedes se cuentan solas si no las cambias. En el título principal escribe la palabra entre asteriscos (<code>*moverte*</code>) para resaltarla en color. </p>
             ${TEXTS.map(([group, keys], gi) => `
               <details class="ed-group"${gi === 0 ? ' open' : ''}>
                 <summary>${esc(group)}</summary>
@@ -136,6 +137,13 @@
                 </figure>`;
               }).join('')}
             </div>
+          </section>
+
+          <section class="ed-sec" id="ed-team" aria-labelledby="ed-team-h">
+            <h2 id="ed-team-h">Nuestro equipo</h2>
+            <p class="muted">Cada terapeuta aparece en la sección «Nuestro equipo» con su foto, nombre y especialidad. Funcionan mejor las fotos verticales, con la cara centrada. Si no agregas a nadie, la sección no se muestra.</p>
+            <div id="edTeam">${(cfg.team || []).map(teamCard).join('')}</div>
+            <button type="button" class="btn btn-ghost" id="addTeam">Añadir terapeuta</button>
           </section>
 
           <section class="ed-sec" id="ed-services" aria-labelledby="ed-services-h">
@@ -216,6 +224,29 @@
       <div class="ed-card-foot"><button type="button" class="link-btn ed-danger" data-remove-card>Eliminar servicio</button></div>
     </article>`;
   }
+  const teamInitials = (n) => String(n || '').split(/\s+/).filter((w) => w && !w.endsWith('.')).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  function teamCard(m) {
+    const n = ++uid;
+    const sedes = (cfg.business?.locations || []).map((l) => l.label);
+    return `<article class="ed-card ed-team-card" data-team data-photo-url="${esc(m.photo || '')}">
+      <div class="ed-team-photo">
+        ${m.photo ? `<img src="${esc(m.photo)}" alt="Foto de ${esc(m.name || 'terapeuta')}">` : `<span class="team-ph" aria-hidden="true">${esc(teamInitials(m.name))}</span>`}
+        <input id="tm-ph-${n}" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-team-photo>
+        <label class="btn btn-ghost btn-sm" for="tm-ph-${n}">${m.photo ? 'Cambiar foto' : 'Subir foto'}</label>
+      </div>
+      <div class="ed-fields two">
+        ${field(`tm-name-${n}`, 'Nombre', m.name || '', { attrs: 'data-k="name" maxlength="80" placeholder="Ej.: Lic. Ana Pérez"' })}
+        ${field(`tm-role-${n}`, 'Especialidad', m.role || '', { hint: '(opcional)', attrs: 'data-k="role" maxlength="120" placeholder="Ej.: Fisioterapia deportiva"' })}
+        ${sedes.length > 1 ? `<div class="field"><label for="tm-loc-${n}">Sede <span class="opt">(opcional)</span></label><select id="tm-loc-${n}" data-k="location">
+          <option value="">Sin sede (no se muestra)</option>${sedes.map((s) => `<option ${s === m.location ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` : ''}
+      </div>
+      <div class="ed-card-foot">
+        <button type="button" class="link-btn" data-team-move="-1">Subir en la lista</button>
+        <button type="button" class="link-btn" data-team-move="1">Bajar en la lista</button>
+        <button type="button" class="link-btn ed-danger" data-remove-card>Eliminar terapeuta</button>
+      </div>
+    </article>`;
+  }
   function sedeCard(l) {
     const n = ++uid;
     return `<article class="ed-card" data-sede data-prev="${esc(l.label || '')}">
@@ -264,7 +295,12 @@
       const g = (k) => c.querySelector(`[data-k="${k}"]`).value.trim();
       return { label: g('label'), address: g('address'), mapsUrl: g('mapsUrl'), capacity: { clinic: Number(g('clinic')), group: Number(g('group')) }, previousLabel: c.dataset.prev || '' };
     });
+    const team = $$('[data-team]', root()).map((c) => {
+      const g = (k) => (c.querySelector(`[data-k="${k}"]`)?.value || '').trim();
+      return { name: g('name'), role: g('role'), location: g('location'), photo: c.dataset.photoUrl || '' };
+    });
     return {
+      team,
       business: { ...(cfg.business || {}), phone: val('ct-phone'), whatsapp: val('ct-whatsapp'), whatsappUrl: val('ct-whatsappUrl'), email: val('ct-email'),
         instagram: val('ct-instagram').replace(/^@/, ''), facebook: val('ct-facebook'), tiktok: val('ct-tiktok').replace(/^@/, ''), locations },
       services,
@@ -286,6 +322,10 @@
       const dur = c.querySelector('[data-k="duration"]'); const d = Number(dur.value);
       if (!(d >= 10 && d <= 480)) flag(dur.id, `${nm}: la duración debe estar entre 10 y 480 minutos.`);
       c.querySelectorAll('[data-day]').forEach((inp) => { if (inp.value.trim() && !parseRanges(inp.value)) flag(inp.id, `${nm}: escribe el horario como 08:00-12:00, 14:00-18:00.`); });
+    });
+    $$('[data-team]', root()).forEach((c, i) => {
+      const name = c.querySelector('[data-k="name"]');
+      if (!name.value.trim()) flag(name.id, `Equipo: escribe el nombre del terapeuta ${i + 1} o elimínalo.`);
     });
     if (!$$('[data-service]', root()).some((c) => c.querySelector('[data-k="active"]').checked)) errs.push(['addService', 'Debe quedar al menos un servicio visible.']);
     const labels = new Set();
@@ -331,6 +371,8 @@
     if (!e.target.closest('#siteView')) return;
     const ph = e.target.closest('[data-photo]');
     if (ph && ph.files[0]) await uploadPhoto(ph.dataset.photo, ph.files[0]);
+    const tp = e.target.closest('[data-team-photo]');
+    if (tp && tp.files[0]) await uploadTeamPhoto(tp.closest('[data-team]'), tp.files[0]);
     markDirty();
   });
   document.addEventListener('click', async (e) => {
@@ -343,6 +385,14 @@
     const pr = t.closest('[data-photo-reset]');
     if (pr) { const slot = pr.dataset.photoReset; delete cfg.content['img.' + slot]; const fig = pr.closest('.ed-photo'); fig.querySelector('img').src = PHOTOS.find((x) => x[0] === slot)[3]; pr.remove(); markDirty(); return; }
     if (t.closest('#addService')) { const wrap = $('#edServices'); wrap.insertAdjacentHTML('beforeend', serviceCard({ name: { es: '' }, duration: 60, pool: 'clinic', active: true, schedule: {} })); wrap.lastElementChild.querySelector('[data-k="name"]').focus(); markDirty(); return; }
+    if (t.closest('#addTeam')) { const wrap = $('#edTeam'); wrap.insertAdjacentHTML('beforeend', teamCard({})); wrap.lastElementChild.querySelector('[data-k="name"]').focus(); markDirty(); return; }
+    const mv = t.closest('[data-team-move]');
+    if (mv) {
+      const card = mv.closest('[data-team]'); const up = mv.dataset.teamMove === '-1';
+      const sib = up ? card.previousElementSibling : card.nextElementSibling;
+      if (sib) { card.parentElement.insertBefore(card, up ? sib : sib.nextElementSibling); mv.focus(); markDirty(); }
+      return;
+    }
     if (t.closest('#addSede')) { const wrap = $('#edSedes'); wrap.insertAdjacentHTML('beforeend', sedeCard({ capacity: { clinic: 3, group: 15 } })); wrap.lastElementChild.querySelector('[data-k="label"]').focus(); markDirty(); return; }
     const rm = t.closest('[data-remove-card]');
     if (rm) {
@@ -351,7 +401,7 @@
       foot.querySelector('[data-yes]').focus(); return;
     }
     if (t.closest('.ed-card-foot [data-yes]')) { t.closest('.ed-card').remove(); markDirty(); return; }
-    if (t.closest('.ed-card-foot [data-no]')) { const card = t.closest('.ed-card'); card.querySelector('.ed-card-foot').innerHTML = `<button type="button" class="link-btn ed-danger" data-remove-card>${card.hasAttribute('data-sede') ? 'Eliminar sede' : 'Eliminar servicio'}</button>`; return; }
+    if (t.closest('.ed-card-foot [data-no]')) { const card = t.closest('.ed-card'); if (card.hasAttribute('data-team')) { const n = card.querySelector('[data-k="name"]').value; card.outerHTML = teamCard({ ...readTeam(card), name: n }); markDirty(); return; } card.querySelector('.ed-card-foot').innerHTML = `<button type="button" class="link-btn ed-danger" data-remove-card>${card.hasAttribute('data-sede') ? 'Eliminar sede' : 'Eliminar servicio'}</button>`; return; }
     if (t.closest('#addClosed')) {
       const d = val('rl-newdate'); if (!d) { $('#rl-newdate').focus(); return; }
       if (!$(`#edClosed li[data-date="${d}"]`)) { $('#edClosed').insertAdjacentHTML('beforeend', closedChip(d)); const items = $$('#edClosed li').sort((a, b) => a.dataset.date.localeCompare(b.dataset.date)); items.forEach((li) => $('#edClosed').appendChild(li)); }
@@ -397,6 +447,32 @@
     } finally { fig.classList.remove('busy'); markDirty(); }
   }
 
+  function readTeam(c) {
+    const g = (k) => (c.querySelector(`[data-k="${k}"]`)?.value || '').trim();
+    return { name: g('name'), role: g('role'), location: g('location'), photo: c.dataset.photoUrl || '' };
+  }
+  async function uploadTeamPhoto(card, file) {
+    const box = card.querySelector('.ed-team-photo');
+    box.classList.add('busy');
+    try {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('type');
+      const dataUrl = await resize(file, A().demo ? 600 : 900, A().demo ? 0.75 : 0.85);
+      let src = dataUrl;
+      if (!A().demo) {
+        const r = await A().api('/api/admin/upload', { method: 'POST', body: JSON.stringify({ slot: 'equipo', dataUrl }) });
+        if (!r.ok) throw new Error('upload');
+        src = (await r.json()).path;
+      }
+      card.dataset.photoUrl = src;
+      const name = card.querySelector('[data-k="name"]').value.trim() || 'terapeuta';
+      box.querySelector('img, .team-ph').outerHTML = `<img src="${esc(src)}" alt="Foto de ${esc(name)}">`;
+      box.querySelector('label').textContent = 'Cambiar foto';
+      A().toast('Foto lista. Pulsa «Guardar cambios» para publicarla.');
+    } catch (e) {
+      A().toast(e.message === 'type' ? 'Usa una foto JPG, PNG o WebP.' : 'No pudimos subir la foto. Prueba con otra o inténtalo de nuevo.');
+    } finally { box.classList.remove('busy'); markDirty(); }
+  }
+
   // ---------- guardar ----------
   async function save() {
     const errs = validate();
@@ -414,6 +490,8 @@
           const id = s.id || s.name.es.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36);
           return { ...s, id, name: { ...(prev.name || {}), es: s.name.es }, description: { ...(prev.description || {}), es: s.description.es }, ...(s.pool === 'group' ? { step: s.duration } : {}) };
         });
+        const sedeNames = new Set(next.business.locations.map((l) => l.label));
+        next.team = payload.team.map((m) => { const r = payload.business.locations.find((l) => l.previousLabel === m.location && l.label !== m.location); const location = r ? r.label : m.location; return { ...m, location: sedeNames.has(location) ? location : '' }; });
         Object.assign(next, { minNoticeHours: payload.rules.minNoticeHours, maxDaysAhead: payload.rules.maxDaysAhead, slotMinutes: payload.rules.slotMinutes, closedDates: payload.rules.closedDates, content: payload.content });
         // renombres de sede en las reservas de prueba
         const renames = payload.business.locations.filter((l) => l.previousLabel && l.previousLabel !== l.label);
