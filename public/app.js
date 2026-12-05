@@ -4,7 +4,8 @@
   const T = { es: window.FISIOART_TEXTS };
   const lang = 'es'; // Sitio solo en español
   // Textos editados desde el panel (config.content) reemplazan a los predeterminados.
-  const t = (k) => { const v = cfg?.content?.[k]; return (typeof v === 'string' && v.trim()) ? v : (T[lang][k] ?? T.es[k] ?? k); };
+  // Un texto vaciado a propósito en el panel se guarda como "-" y no se muestra.
+  const t = (k) => { const v = cfg?.content?.[k]; if (typeof v === 'string' && v.trim() === '-') return ''; return (typeof v === 'string' && v.trim()) ? v : (T[lang][k] ?? T.es[k] ?? k); };
   // Solo se permite resaltar en cursiva: <em>palabra</em> o *palabra*.
   const rich = (s) => esc(s).replace(/&lt;(\/?)em&gt;/g, '<$1em>').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
   const loc = () => (lang === 'es' ? 'es' : 'en');
@@ -15,8 +16,8 @@
 
   function applyLang() {
     document.documentElement.lang = lang;
-    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-    $$('[data-i18n-html]').forEach((el) => { el.innerHTML = rich(t(el.dataset.i18nHtml)); });
+    $$('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); el.textContent = v; el.hidden = !v; });
+    $$('[data-i18n-html]').forEach((el) => { const v = t(el.dataset.i18nHtml); el.innerHTML = rich(v); el.hidden = !v; });
     applyImages();
     $$('[data-i18n-alt]').forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
@@ -39,11 +40,15 @@
       const auto = { 'proof.1n': cfg.services.length, 'proof.2n': (cfg.business.locations || []).length };
       for (const [k, n] of Object.entries(auto)) {
         const el = document.querySelector(`[data-i18n="${k}"]`);
-        if (el && !(cfg.content || {})[k] && n) el.textContent = String(n);
+        if (el && !(cfg.content || {})[k] && n) { el.textContent = String(n); el.hidden = false; }
       }
     }
+    // Cifras: si se vacían la cifra y su texto, se quita el bloque; si se vacían las tres, toda la fila.
+    $$('.proof > div').forEach((d) => { d.hidden = [...d.children].every((c) => c.hidden); });
+    const proof = $('.proof'); if (proof) proof.hidden = [...proof.children].every((c) => c.hidden);
     // FAQ vacías no se muestran
-    $$('[data-faq]').forEach((d) => { d.hidden = t('faq.q' + d.dataset.faq).trim() === '-'; });
+    $$('[data-faq]').forEach((d) => { d.hidden = !t('faq.q' + d.dataset.faq).trim(); });
+    renderSocial();
   }
 
   // ---------------- header / nav ----------------
@@ -151,6 +156,25 @@
     }).join('');
   }
 
+  // Botones de Instagram, Facebook y TikTok en la sección "Síguenos" (enlaces de Contacto del panel)
+  function renderSocial() {
+    const el = $('#socialLinks'); if (!el || !cfg) return;
+    const b = cfg.business; const h = (v) => String(v || '').trim().replace(/^@/, '');
+    const url = (v, base) => /^https?:\/\//i.test(h(v)) ? h(v) : base + h(v);
+    const ICON = {
+      ig: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>',
+      fb: '<path d="M15 3h-2.5A3.5 3.5 0 0 0 9 6.5V10H6.5v3.5H9V21h3.5v-7.5H15l.5-3.5h-3V7a1 1 0 0 1 1-1H15Z"/>',
+      tt: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2.2 4.4 5 4.6"/>',
+    };
+    const links = [
+      b.instagram && ['ig', 'Instagram', url(b.instagram, 'https://instagram.com/')],
+      b.facebook && ['fb', 'Facebook', url(b.facebook, 'https://facebook.com/')],
+      b.tiktok && ['tt', 'TikTok', url(b.tiktok, 'https://www.tiktok.com/@')],
+    ].filter(Boolean);
+    el.innerHTML = links.map(([k, name, href]) => `<a class="btn btn-ghost" href="${esc(href)}" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>${name}</a>`).join('');
+    el.hidden = !links.length;
+  }
+
   // ---------------- booking flow ----------------
   const pad = (n) => String(n).padStart(2, '0');
   const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -197,7 +221,11 @@
   $('#serviceOptions').addEventListener('change', (e) => { if (e.target.name === 'service') selectService(e.target.value, true); });
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-book-service]');
-    if (a && cfg) { e.preventDefault(); selectService(a.dataset.bookService, true); }
+    if (!a || !cfg) return;
+    e.preventDefault();
+    // Si el servicio del botón ya no existe (se borró o se renombró en el panel), se usa el primer servicio de reunión / evento.
+    const id = svc(a.dataset.bookService) ? a.dataset.bookService : (cfg.services.find((s) => s.group) || cfg.services[0] || {}).id;
+    if (id) selectService(id, true);
   });
 
   function isBookableDay(s) {

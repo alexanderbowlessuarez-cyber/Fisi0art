@@ -206,7 +206,7 @@
         ${field(`sv-dur-${n}`, 'Duración (minutos)', s.duration || 60, { type: 'number', attrs: 'data-k="duration" min="10" max="480" inputmode="numeric"' })}
         <div class="field"><label for="sv-pool-${n}">Tipo</label><select id="sv-pool-${n}" data-k="pool">
           <option value="clinic" ${s.pool !== 'group' ? 'selected' : ''}>Individual (usa un fisioterapeuta)</option>
-          <option value="group" ${s.pool === 'group' ? 'selected' : ''}>Clase grupal (usa el cupo de clase)</option></select></div>
+          <option value="group" ${s.pool === 'group' ? 'selected' : ''}>Reunión / Evento (usa el cupo de reuniones / eventos)</option></select></div>
       </div>
       <fieldset class="ed-week"><legend>Horario</legend>
         ${DAYS.map(([d, name]) => `<div class="ed-day"><label for="sv-d${d}-${n}">${name}</label>
@@ -223,8 +223,8 @@
         ${field(`sd-label-${n}`, 'Nombre de la sede', l.label || '', { attrs: 'data-k="label" maxlength="60"' })}
         ${field(`sd-addr-${n}`, 'Dirección', l.address || '', { attrs: 'data-k="address" maxlength="160"' })}
         ${field(`sd-maps-${n}`, 'Enlace de Google Maps', l.mapsUrl || '', { wide: true, attrs: 'data-k="mapsUrl" maxlength="400" placeholder="https://maps.google.com/…"' })}
-        ${field(`sd-cl-${n}`, 'Máximo de reservas por horario', l.capacity?.clinic ?? 3, { type: 'number', attrs: 'data-k="clinic" min="1" max="50" inputmode="numeric"', help: 'Cuántos pacientes pueden reservar la misma hora en esta sede (consultas individuales). Las clases grupales usan el cupo de abajo.' })}
-        ${field(`sd-gr-${n}`, 'Cupo por clase grupal', l.capacity?.group ?? 15, { type: 'number', attrs: 'data-k="group" min="1" max="500" inputmode="numeric"' })}
+        ${field(`sd-cl-${n}`, 'Máximo de reservas por horario', l.capacity?.clinic ?? 3, { type: 'number', attrs: 'data-k="clinic" min="1" max="50" inputmode="numeric"', help: 'Cuántos pacientes pueden reservar la misma hora en esta sede (consultas individuales). Las reuniones / eventos usan el cupo de abajo.' })}
+        ${field(`sd-gr-${n}`, 'Cupo por reunión / evento', l.capacity?.group ?? 15, { type: 'number', attrs: 'data-k="group" min="1" max="500" inputmode="numeric"' })}
       </div>
       <div class="ed-card-foot"><button type="button" class="link-btn ed-danger" data-remove-card>Eliminar sede</button></div>
     </article>`;
@@ -251,7 +251,7 @@
     $$('[data-text-key]', root()).forEach((f) => {
       const k = f.dataset.textKey; const v = (f.querySelector('input,textarea').value || '').trim();
       if (v && v !== defaultText(k)) content[k] = v;
-      else if (!v && k.startsWith('faq.q')) content[k] = '-'; // pregunta vaciada a propósito: se oculta
+      else if (!v && defaultText(k)) content[k] = '-'; // texto vaciado a propósito: no se muestra en el sitio
     });
     const services = $$('[data-service]', root()).map((c) => {
       const g = (k) => c.querySelector(`[data-k="${k}"]`);

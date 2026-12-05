@@ -254,7 +254,7 @@ function validateSiteConfig(input) {
     if (!isHttps(mapsUrl)) errors.push(`Sede ${label || i + 1}: el enlace de Google Maps debe empezar con https://`);
     const clinic = int(l.capacity?.clinic, 1, 50), group = int(l.capacity?.group, 1, 500);
     if (clinic === null) errors.push(`Sede ${label}: el máximo de reservas por horario debe ser un número entre 1 y 50`);
-    if (group === null) errors.push(`Sede ${label}: cupo de clase grupal debe ser un número entre 1 y 500`);
+    if (group === null) errors.push(`Sede ${label}: cupo por reunión / evento debe ser un número entre 1 y 500`);
     const prev = str(l.previousLabel, 60);
     if (prev && prev !== label) renames.push([prev, label]);
     return { label, address, mapsUrl, capacity: { clinic, group } };
