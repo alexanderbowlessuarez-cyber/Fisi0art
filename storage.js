@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const DEFAULTS = { bookings: [], users: [], sessions: {}, sheets: {}, sheetsStatus: {} };
+const DEFAULTS = { bookings: [], users: [], sessions: {}, sheets: {}, sheetsStatus: {}, remindersStatus: {} };
 
 function createStorage({ root }) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;

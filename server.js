@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const notify = require('./notify');
+const reminders = require('./reminders');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -329,6 +330,14 @@ function validateSiteConfig(input) {
     hidden: [...new Set((Array.isArray(ly.hidden) ? ly.hidden : []).filter((k) => SECTIONS.includes(k) && k !== 'reservar'))],
   };
 
+  // Recordatorios por WhatsApp
+  const rm = input.reminders || {};
+  const hrs = rm.hoursBefore == null ? 12 : int(rm.hoursBefore, 1, 48);
+  if (hrs === null) errors.push('Recordatorios: las horas de anticipación deben estar entre 1 y 48');
+  const qs = str(rm.quietStart || '22:00', 5), qe = str(rm.quietEnd || '07:00', 5);
+  if (!isTime(qs) || !isTime(qe)) errors.push('Recordatorios: escribe las horas de descanso como 22:00 y 07:00');
+  out.reminders = { enabled: rm.enabled !== false, hoursBefore: hrs, quietStart: qs, quietEnd: qe };
+
   // Textos y fotos
   const content = {};
   const inC = input.content && typeof input.content === 'object' ? input.content : {};
@@ -359,6 +368,7 @@ async function handleApi(req, res, url) {
     const { business, services, maxDaysAhead, closedDates, timezone } = config;
     return send(res, 200, {
       business, maxDaysAhead, closedDates, timezone, today: nowInClinic().date, content: config.content || {}, team: config.team || [], theme: config.theme || {}, layout: config.layout || {},
+      reminders: { on: reminders.active(config), hours: reminders.settings(config).hoursBefore },
       services: services.filter((s) => s.active !== false).map(({ id, name, description, duration, price, schedule, pool }) => ({
         id, name, description, duration, price, group: pool === 'group',
         days: Object.keys(schedule).filter((d) => schedule[d].length).map(Number),
@@ -404,7 +414,7 @@ async function handleApi(req, res, url) {
       id: newBookingCode(), userId: user ? user.id : undefined,
       serviceId: service.id, serviceName: service.name.es, duration: service.duration,
       location: locations.length > 1 ? location : (locations[0] || ''),
-      date, time, name, phone, email, notes,
+      date, time, name, phone, email, notes, remind: body.remind !== false,
       status: 'confirmed', createdAt: new Date().toISOString(),
     };
     bookings.push(booking); save();
@@ -412,6 +422,24 @@ async function handleApi(req, res, url) {
     tellStaff(`Nueva reserva ${booking.id}`, bookingLines(booking));
     defer(sheets.booked(booking));
     return send(res, 201, { ok: true, booking: { id: booking.id, serviceId: booking.serviceId, date, time, duration: booking.duration, location: booking.location } });
+  }
+
+  // ----- recordatorios: el programador (GitHub Actions) llama aquí cada 15 minutos -----
+  if (p === '/api/cron/reminders' && (req.method === 'POST' || req.method === 'GET')) {
+    const secret = process.env.CRON_SECRET || '';
+    const given = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!secret) return send(res, 503, { error: 'cron_not_configured' });
+    if (given.length !== secret.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret))) return send(res, 401, { error: 'unauthorized' });
+    const result = await reminders.run({ bookings, config, now: nowInClinic() });
+    if (result.sent || result.failed) save();
+    const prev = await store.get('remindersStatus');
+    await store.set('remindersStatus', {
+      lastRun: new Date().toISOString(), lastResult: result,
+      lastSent: result.sent ? new Date().toISOString() : prev.lastSent,
+      lastError: result.errors.length ? result.errors[0] : (result.sent ? '' : prev.lastError || ''),
+      sentTotal: (prev.sentTotal || 0) + result.sent,
+    });
+    return send(res, 200, result);
   }
 
   // ----- patient accounts -----
@@ -488,6 +516,7 @@ async function handleApi(req, res, url) {
       const oldCell = b.sheetCell;
       b.rescheduledFrom = { date: b.date, time: b.time };
       b.date = date; b.time = time; b.updatedAt = new Date().toISOString();
+      delete b.reminder; // se enviará uno nuevo para la nueva fecha
       save();
       console.log(`[booking] ${b.id} rescheduled to ${date} ${time}`);
       tellStaff(`Cita reprogramada ${b.id}`, `Antes: ${before}\nAhora:\n` + bookingLines(b));
@@ -545,6 +574,15 @@ async function handleApi(req, res, url) {
       if (!sheets.configured()) return send(res, 503, { error: 'not_configured' });
       await sheets.syncAll(bookings, nowInClinic().date);
       return send(res, 200, await sheets.status());
+    }
+    if (req.method === 'GET' && p === '/api/admin/reminders-status') {
+      return send(res, 200, { configured: reminders.configured(), cron: reminders.cronConfigured(), settings: reminders.settings(config), status: await store.get('remindersStatus') });
+    }
+    if (req.method === 'POST' && p === '/api/admin/reminders-test') {
+      if (!reminders.configured()) return send(res, 503, { error: 'not_configured' });
+      let body; try { body = await readJson(req); } catch { return send(res, 400, { error: 'invalid_request' }); }
+      try { return send(res, 200, { ok: true, to: await reminders.sendTest(clean(body.phone, 30), config) }); }
+      catch (e) { return send(res, 502, { error: 'send_failed', message: e.message }); }
     }
     if (req.method === 'GET' && p === '/api/admin/notify-status') {
       return send(res, 200, { email: notify.smtpConfigured() && notify.staffEmails().length > 0, whatsapp: notify.whatsappConfigured() });
@@ -616,7 +654,9 @@ function recorder() {
   };
 }
 // Estas rutas no cambian reservas ni cuentas: no necesitan el candado.
-const NO_LOCK = new Set(['/api/admin/sheet-sync', '/api/admin/notify-test', '/api/admin/upload']);
+const NO_LOCK = new Set(['/api/admin/sheet-sync', '/api/admin/notify-test', '/api/admin/upload', '/api/admin/reminders-test']);
+// Estas rutas cambian reservas aunque se llamen con GET.
+const ALWAYS_LOCK = new Set(['/api/cron/reminders']);
 // Dentro de una misma copia del servidor, las peticiones a la API se atienden de a una.
 let apiQueue = Promise.resolve();
 const inQueue = (fn) => { const run = apiQueue.then(fn, fn); apiQueue = run.catch(() => {}); return run; };
@@ -624,7 +664,7 @@ const inQueue = (fn) => { const run = apiQueue.then(fn, fn); apiQueue = run.catc
 async function handleApiRequest(req, res, url) {
   if (!store.ready) return send(res, 503, { error: 'storage_not_configured' });
   const rec = recorder();
-  const mutating = !['GET', 'HEAD'].includes(req.method) && !NO_LOCK.has(url.pathname);
+  const mutating = ALWAYS_LOCK.has(url.pathname) || (!['GET', 'HEAD'].includes(req.method) && !NO_LOCK.has(url.pathname));
   try {
     await inQueue(async () => {
       const work = async () => {

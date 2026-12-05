@@ -1,0 +1,26 @@
+# Cada 15 minutos le pide al sitio que envíe los recordatorios de WhatsApp que tocan.
+# Necesita el secreto CRON_SECRET en GitHub (Settings → Secrets and variables → Actions),
+# con el mismo valor que CRON_SECRET en Vercel. Sin ese secreto, no hace nada.
+name: Recordatorios por WhatsApp
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Revisar y enviar recordatorios
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Falta el secreto CRON_SECRET: los recordatorios todavía no están activados."
+            exit 0
+          fi
+          curl -fsS --retry 2 --max-time 60 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://www.fisioartscz.com/api/cron/reminders

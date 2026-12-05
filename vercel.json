@@ -5,7 +5,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{config.json,server.js,storage.js,notify.js,sheets.js}",
+      "includeFiles": "{config.json,server.js,storage.js,notify.js,sheets.js,reminders.js}",
       "maxDuration": 30
     }
   },

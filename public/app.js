@@ -407,6 +407,7 @@
           serviceId: state.serviceId, date: state.date, time: state.time,
           name: fields.name.value, phone: fields.phone.value, email: fields.email.value,
           notes: $('#f-notes').value, website: form.website.value, location: state.location || '',
+          remind: $('#remindBox').hidden ? undefined : $('#f-remind').checked,
       }));
       const data = await r.json().catch(() => ({}));
       if (r.status === 409) { toast(t('err.taken')); state.time = null; goStep(2); loadSlots(); return; }
@@ -756,6 +757,8 @@
   api.config().then((c) => {
     cfg = c; state.month = c.today.slice(0, 7);
     applyTheme(c);
+    // Recordatorio por WhatsApp: solo se ofrece si la clínica lo tiene activado
+    if (c.reminders?.on) { $('#remindBox').hidden = false; $('#remindHours').textContent = c.reminders.hours; }
     if (api.demo) { $('#demoBanner').hidden = false; $('#icsLink').hidden = true; }
     applyLang();
     refreshMe();

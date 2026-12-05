@@ -101,6 +101,17 @@
           <button class="btn btn-ghost btn-sm" id="sheetSync" type="button" hidden>Sincronizar reservas</button>
         </div>
       </section>
+      <section class="notify-box" id="remBox" aria-labelledby="remTitle">
+        <div>
+          <h2 id="remTitle">Recordatorios por WhatsApp</h2>
+          <p id="remStatus" class="muted">Comprobando…</p>
+        </div>
+        <form class="sheet-acts" id="remTest" hidden>
+          <label class="sr-only" for="remPhone">Número para la prueba</label>
+          <input id="remPhone" type="tel" inputmode="tel" placeholder="Tu número, ej. 70012345" style="min-height:40px;border-radius:10px;border:1.5px solid var(--line);padding:0 .7rem;background:var(--paper);color:var(--ink);font:500 .95rem var(--sans);max-width:13rem">
+          <button class="btn btn-ghost btn-sm" type="submit">Enviar prueba</button>
+        </form>
+      </section>
       <p class="demo-banner" id="demoBanner" hidden style="border-radius:12px;margin-bottom:1rem">Modo demostración: estas son las reservas de prueba hechas en este navegador. Con el servidor en marcha verás las reservas reales de todos los pacientes.</p>
       <div class="stats" id="stats"></div>
       <div id="list" aria-live="polite"></div>
@@ -180,12 +191,38 @@
       } catch { toast('No se pudo sincronizar.'); }
       finally { btn.disabled = false; btn.textContent = 'Sincronizar reservas'; loadSheetStatus(); }
     });
+    const ago = (iso) => { if (!iso) return ''; const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+    async function loadRemStatus() {
+      if (demo) { $('#remStatus').textContent = 'En la demostración no se envían mensajes. Con el sitio publicado y WhatsApp conectado, cada paciente recibe un recordatorio antes de su cita.'; return; }
+      const r = await api('/api/admin/reminders-status'); if (!r.ok) return;
+      const s = await r.json();
+      $('#remTest').hidden = !s.configured;
+      const st = s.status || {};
+      $('#remStatus').textContent = !s.configured ? 'Sin conectar. Falta configurar WhatsApp en el servidor (ver README, «Recordatorios por WhatsApp»).'
+        : !s.settings.enabled ? 'Conectados, pero desactivados. Actívalos en Sitio web → Reglas de reserva.'
+        : !s.cron ? 'Conectados, pero falta la clave del programador (CRON_SECRET), así que todavía no se envían solos.'
+        : !st.lastRun ? `Activos: se envían ${s.settings.hoursBefore} h antes de cada cita (nunca entre ${s.settings.quietStart} y ${s.settings.quietEnd}). Esperando la primera revisión automática.`
+        : `Activos: se envían ${s.settings.hoursBefore} h antes de cada cita (nunca entre ${s.settings.quietStart} y ${s.settings.quietEnd}). Última revisión ${ago(st.lastRun)}${st.sentTotal ? ` · ${st.sentTotal} enviados en total` : ''}.${st.lastError ? ` Último error: ${st.lastError}` : ''}`;
+    }
+    $('#remTest').addEventListener('submit', async (e) => {
+      e.preventDefault(); const btn = e.currentTarget.querySelector('button'); const phone = $('#remPhone').value.trim();
+      if (!phone) { $('#remPhone').focus(); return; }
+      btn.disabled = true; btn.textContent = 'Enviando…';
+      try {
+        const r = await api('/api/admin/reminders-test', { method: 'POST', body: JSON.stringify({ phone }) });
+        const d = await r.json().catch(() => ({}));
+        toast(r.ok ? `Mensaje de prueba enviado a +${d.to}. Revisa ese WhatsApp.` : `No se pudo enviar: ${d.message || 'revisa la configuración'}`);
+      } catch { toast('No se pudo enviar.'); }
+      finally { btn.disabled = false; btn.textContent = 'Enviar prueba'; }
+    });
+    const remLabel = (b) => b.status !== 'confirmed' ? '' : b.remind === false ? ' · Sin recordatorio'
+      : b.reminder?.sentAt ? ' · Recordatorio enviado' : b.reminder?.lastError ? ` · Recordatorio falló (${b.reminder.lastError})` : '';
     async function load() {
       const r = await api('/api/admin/bookings?from=' + encodeURIComponent($('#from').value || ''));
       if (r.status === 429) { showLogin('Demasiados intentos con contraseña incorrecta. Espera 10 minutos e inténtalo de nuevo.'); return false; }
       if (r.status === 401) { showLogin(token ? 'Contraseña incorrecta o sesión expirada.' : ''); return false; }
       if (!r.ok) { toast('No se pudo cargar la agenda.'); return false; }
-      all = (await r.json()).bookings; render(); loadSheetStatus(); return true;
+      all = (await r.json()).bookings; render(); loadSheetStatus(); loadRemStatus(); return true;
     }
     function showLogin(msg) { $('#app').hidden = true; $('#login').hidden = false; $('#pw-err').textContent = msg || ''; $('#pw').focus(); }
 
@@ -215,7 +252,7 @@
             const wa = intlNumber(b.phone);
             return `<article class="bk ${esc(b.status)}">
               <time>${esc(b.time)}</time>
-              <div class="who"><strong>${esc(b.name)}</strong><small>${esc(b.serviceName)} · ${b.duration} min · <b>${esc(b.id)}</b>${b.location ? ' · ' + esc(b.location) : ''}${b.userId ? ' · Con cuenta' : ''}${b.rescheduledFrom ? ` · Reprogramada (antes ${esc(b.rescheduledFrom.date.split('-').reverse().join('/'))} ${esc(b.rescheduledFrom.time)})` : ''}</small><small>${esc(b.phone)}${b.email ? ' · ' + esc(b.email) : ''}</small></div>
+              <div class="who"><strong>${esc(b.name)}</strong><small>${esc(b.serviceName)} · ${b.duration} min · <b>${esc(b.id)}</b>${b.location ? ' · ' + esc(b.location) : ''}${b.userId ? ' · Con cuenta' : ''}${esc(remLabel(b))}${b.rescheduledFrom ? ` · Reprogramada (antes ${esc(b.rescheduledFrom.date.split('-').reverse().join('/'))} ${esc(b.rescheduledFrom.time)})` : ''}</small><small>${esc(b.phone)}${b.email ? ' · ' + esc(b.email) : ''}</small></div>
               <span class="status ${esc(b.status)}">${b.status === 'cancelled' && b.cancelledBy === 'patient' ? 'Cancelada por el paciente' : (STATUS[b.status] || esc(b.status))}</span>
               ${b.notes ? `<p class="notes">${esc(b.notes)}</p>` : ''}
               <div class="bk-actions">

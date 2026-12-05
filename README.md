@@ -129,6 +129,37 @@ ADMIN_PASSWORD="…" SMTP_HOST=smtp.gmail.com SMTP_PORT=465 SMTP_USER=fisioart.s
 
 En la agenda (`/admin`) el recuadro **Avisos de reservas** muestra qué canales están activos y tiene un botón **Enviar aviso de prueba**.
 
+## Recordatorios por WhatsApp
+
+Cada paciente recibe un mensaje de WhatsApp antes de su cita (12 horas antes por defecto), con la **API oficial de Meta** (WhatsApp Cloud API). Al reservar, el paciente ve la casilla «Quiero un recordatorio por WhatsApp», marcada por defecto; si la desmarca, no se le envía nada.
+
+- **Sin molestar de noche:** entre las 22:00 y las 07:00 no se envía nada. Si el recordatorio cae ahí, se manda la noche anterior a las 21:30 o a las 07:00, lo que quede más cerca de las 12 horas.
+- **Reservas de último momento:** si alguien reserva con menos de 12 horas de anticipación, no recibe recordatorio (acaba de reservar).
+- **Cambios:** si el paciente reprograma, recibe un recordatorio nuevo para la nueva fecha. Las citas canceladas no reciben nada.
+- **Ajustes:** panel → *Sitio web* → *Reglas de reserva* → *Recordatorios por WhatsApp* (activar o pausar, horas de anticipación y horas de descanso).
+- **Seguimiento:** en la agenda, el recuadro *Recordatorios por WhatsApp* muestra si están activos, la última revisión y errores, y tiene **Enviar prueba**. Cada cita muestra «Recordatorio enviado», «Sin recordatorio» o el error.
+
+### Conectarlo (una sola vez)
+
+1. **Cuenta de Meta:** en [business.facebook.com](https://business.facebook.com) crea (o usa) la cuenta comercial de FisiOart y verifícala. En [developers.facebook.com](https://developers.facebook.com) crea una app de tipo *Business* y agrégale el producto **WhatsApp**.
+2. **Número que envía:** en *WhatsApp → API Setup* agrega el número de la clínica que enviará los recordatorios y anota su **Phone number ID**.
+3. **Plantilla:** en *WhatsApp Manager → Plantillas de mensajes* crea una plantilla de categoría **Utilidad**, idioma **Español**, llamada `recordatorio_cita`, con este texto (las 6 variables en este orden):
+
+   > Hola {{1}}, te recordamos tu cita en FisiOart: {{2}} el {{3}} a las {{4}} en {{5}}. Si necesitas cambiarla o cancelarla, escríbenos por WhatsApp al {{6}}. ¡Te esperamos!
+
+   Meta la revisa (de minutos a un par de días).
+4. **Token permanente:** en *Configuración del negocio → Usuarios del sistema* crea un usuario del sistema (Admin), asígnale la app y la cuenta de WhatsApp, y genera un token con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+5. **Pago:** en *WhatsApp Manager → Configuración de pagos* agrega una tarjeta (con compras internacionales habilitadas). Meta cobra por cada recordatorio entregado.
+6. **Vercel** (*Settings → Environment Variables*, marcadas como *Sensitive*):
+   - `WHATSAPP_TOKEN`: el token del paso 4
+   - `WHATSAPP_PHONE_NUMBER_ID`: el identificador del paso 2
+   - `CRON_SECRET`: una clave larga inventada (por ejemplo, 40 letras y números al azar)
+   - Opcionales: `WHATSAPP_TEMPLATE` (si la plantilla tiene otro nombre), `WHATSAPP_TEMPLATE_LANG` (por defecto `es`), `WHATSAPP_API_VERSION` (por defecto `v25.0`)
+
+   Después, en *Deployments*, vuelve a publicar la última versión (*Redeploy*).
+7. **GitHub** (el programador que revisa cada 15 minutos): en el repositorio → *Settings → Secrets and variables → Actions → New repository secret*, crea `CRON_SECRET` con **la misma clave** que pusiste en Vercel. El programador está en `.github/workflows/recordatorios.yml`.
+8. En la agenda, usa **Enviar prueba** con tu propio número para comprobarlo.
+
 ## Reprogramar citas
 
 Con la sesión iniciada, en «Mi cuenta» cada cita próxima tiene **Cambiar** y **Cancelar**. «Cambiar» abre el calendario de la misma sede y el mismo servicio; la cita conserva su código (por ejemplo FA-4821) y el horario anterior queda libre. En la agenda del personal aparece «Reprogramada (antes …)».
@@ -191,6 +222,8 @@ Todo está en el volumen `/data`: `bookings.json`, `users.json`, `config.json`, 
 server.js              servidor web y API de reservas
 notify.js              envío de avisos por correo (SMTP) y WhatsApp (CallMeBot)
 sheets.js              agenda en Google Sheets (una pestaña por sede)
+reminders.js           recordatorios de cita por WhatsApp (API oficial de Meta)
+.github/workflows/     programador que revisa los recordatorios cada 15 minutos
 storage.js             dónde se guardan los datos: archivos (DATA_DIR) o Redis + Vercel Blob
 api/index.js           entrada de la API en Vercel
 vercel.json            configuración de Vercel
@@ -205,6 +238,7 @@ public/demo-config.js  copia de config.json para la vista de demostración
 public/admin.html      panel: agenda del personal y editor del sitio
 public/admin-editor.js editor del sitio (pestaña «Sitio web»)
 public/texts.js        textos predeterminados del sitio
+public/theme.js        paletas de colores y orden de secciones (panel → Diseño)
 public/uploads/        fotos subidas desde el panel
 public/assets/         logo y fotos (optimizadas, WebP + JPEG)
 ```

@@ -192,6 +192,14 @@
                 <select id="rl-slot">${[10, 15, 20, 30, 45, 60].map((n) => `<option value="${n}" ${Number(cfg.slotMinutes) === n ? 'selected' : ''}>Cada ${n} minutos</option>`).join('')}</select>
               </div>
             </div>
+            <h3 class="ed-sub">Recordatorios por WhatsApp</h3>
+            <p class="muted">Cada paciente recibe un mensaje antes de su cita (si al reservar dejó marcada la casilla). En las horas de descanso no se envía nada: si el recordatorio cae ahí, se manda la noche anterior antes del descanso o al terminar el descanso, lo que quede más cerca de las horas elegidas.</p>
+            <label class="check" for="rm-on" style="margin-bottom:1rem"><input type="checkbox" id="rm-on" ${cfg.reminders?.enabled !== false ? 'checked' : ''}> <span>Enviar recordatorios</span></label>
+            <div class="ed-fields two">
+              ${field('rm-hours', 'Horas antes de la cita', cfg.reminders?.hoursBefore ?? 12, { type: 'number', attrs: 'min="1" max="48" inputmode="numeric"' })}
+              <div class="field"><label for="rm-qs">Descanso: no enviar desde</label><input id="rm-qs" type="time" value="${esc(cfg.reminders?.quietStart || '22:00')}"><p class="field-error" data-err-for="rm-qs"></p></div>
+              <div class="field"><label for="rm-qe">hasta</label><input id="rm-qe" type="time" value="${esc(cfg.reminders?.quietEnd || '07:00')}"><p class="field-error" data-err-for="rm-qe"></p></div>
+            </div>
             <h3 class="ed-sub">Días cerrados</h3>
             <p class="muted">Feriados, vacaciones o días sin atención. Ese día no se podrá reservar en ninguna sede.</p>
             <ul class="ed-chips" id="edClosed">${(cfg.closedDates || []).map(closedChip).join('')}</ul>
@@ -360,6 +368,7 @@
       business: { ...(cfg.business || {}), phone: val('ct-phone'), whatsapp: val('ct-whatsapp'), whatsappUrl: val('ct-whatsappUrl'), email: val('ct-email'),
         instagram: val('ct-instagram').replace(/^@/, ''), facebook: val('ct-facebook'), tiktok: val('ct-tiktok').replace(/^@/, ''), locations },
       services,
+      reminders: { enabled: $('#rm-on')?.checked ?? true, hoursBefore: Number(val('rm-hours')), quietStart: val('rm-qs'), quietEnd: val('rm-qe') },
       rules: { minNoticeHours: Number(val('rl-min')), maxDaysAhead: Number(val('rl-max')), slotMinutes: Number(val('rl-slot')),
         closedDates: $$('#edClosed li', root()).map((li) => li.dataset.date) },
       content,
@@ -401,6 +410,10 @@
     });
     for (const id of ['ct-whatsappUrl', 'ct-facebook']) if (val(id) && !/^https:\/\//.test(val(id))) flag(id, 'El enlace debe empezar con https://');
     if (val('ct-email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('ct-email'))) flag('ct-email', 'Escribe un correo válido, por ejemplo nombre@correo.com.');
+    const rh = Number(val('rm-hours'));
+    if (!(Number.isInteger(rh) && rh >= 1 && rh <= 48)) flag('rm-hours', 'Recordatorios: escribe un número de horas entre 1 y 48.');
+    if (!/^\d\d:\d\d$/.test(val('rm-qs'))) flag('rm-qs', 'Recordatorios: elige la hora de inicio del descanso.');
+    if (!/^\d\d:\d\d$/.test(val('rm-qe'))) flag('rm-qe', 'Recordatorios: elige la hora de fin del descanso.');
     const mn = Number(val('rl-min')), mx = Number(val('rl-max'));
     if (!(Number.isInteger(mn) && mn >= 0 && mn <= 168)) flag('rl-min', 'Escribe un número de horas entre 0 y 168.');
     if (!(Number.isInteger(mx) && mx >= 1 && mx <= 365)) flag('rl-max', 'Escribe un número de días entre 1 y 365.');
@@ -558,7 +571,7 @@
         });
         const sedeNames = new Set(next.business.locations.map((l) => l.label));
         next.team = payload.team.map((m) => { const r = payload.business.locations.find((l) => l.previousLabel === m.location && l.label !== m.location); const location = r ? r.label : m.location; return { ...m, location: sedeNames.has(location) ? location : '' }; });
-        next.theme = payload.theme; next.layout = payload.layout;
+        next.theme = payload.theme; next.layout = payload.layout; next.reminders = payload.reminders;
         Object.assign(next, { minNoticeHours: payload.rules.minNoticeHours, maxDaysAhead: payload.rules.maxDaysAhead, slotMinutes: payload.rules.slotMinutes, closedDates: payload.rules.closedDates, content: payload.content });
         // renombres de sede en las reservas de prueba
         const renames = payload.business.locations.filter((l) => l.previousLabel && l.previousLabel !== l.label);
