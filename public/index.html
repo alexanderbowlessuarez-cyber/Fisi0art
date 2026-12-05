@@ -23,6 +23,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>/* Colores elegidos en el panel: se aplican antes de dibujar la página para que no parpadeen */
+    try { var c = localStorage.getItem('fa_theme_css'); if (c) { var s = document.createElement('style'); s.id = 'faTheme'; s.textContent = c; document.head.appendChild(s); } } catch (e) {}</script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
@@ -35,7 +37,7 @@
       </a>
       <nav class="nav" aria-label="Principal" id="nav">
         <a href="#servicios" data-i18n="nav.services">Servicios</a>
-        <a href="#equipo" id="navTeam" hidden>Equipo</a>
+        <a href="#equipo" id="navTeam">Equipo</a>
         <a href="#sedes">Sedes</a>
         <a href="#grupos" data-i18n="nav.groups">Grupos y empresas</a>
         <a href="#contacto" data-i18n="nav.contact">Contacto</a>
@@ -84,7 +86,7 @@
     </section>
 
     <!-- SERVICES -->
-    <section class="section" id="servicios" aria-labelledby="services-title">
+    <section class="section" data-section="servicios" id="servicios" aria-labelledby="services-title">
       <div class="wrap">
         <header class="section-head">
           <p class="eyebrow" data-i18n="services.eyebrow">Servicios</p>
@@ -97,7 +99,7 @@
     </section>
 
     <!-- APPROACH -->
-    <section class="section approach" id="enfoque" aria-labelledby="approach-title">
+    <section class="section approach" data-section="enfoque" id="enfoque" aria-labelledby="approach-title">
       <div class="wrap approach-grid">
         <figure class="approach-media">
           <picture>
@@ -118,7 +120,7 @@
     </section>
 
     <!-- TEAM -->
-    <section class="section team" id="equipo" aria-labelledby="team-title" hidden>
+    <section class="section team" data-section="equipo" id="equipo" aria-labelledby="team-title" hidden>
       <div class="wrap">
         <header class="section-head">
           <p class="eyebrow" data-i18n="team.eyebrow">Nuestro equipo</p>
@@ -130,7 +132,7 @@
     </section>
 
     <!-- GROUPS -->
-    <section class="section groups" id="grupos" aria-labelledby="groups-title">
+    <section class="section groups" data-section="grupos" id="grupos" aria-labelledby="groups-title">
       <div class="wrap">
         <div class="groups-grid">
           <div class="groups-copy">
@@ -159,7 +161,7 @@
     </section>
 
     <!-- SEDES -->
-    <section class="section sedes" id="sedes" aria-labelledby="sedes-title">
+    <section class="section sedes" data-section="sedes" id="sedes" aria-labelledby="sedes-title">
       <div class="wrap">
         <header class="section-head">
           <p data-i18n="sedes.eyebrow" class="eyebrow">Sedes</p>
@@ -171,7 +173,7 @@
     </section>
 
     <!-- BOOKING -->
-    <section class="section booking" id="reservar" aria-labelledby="booking-title">
+    <section class="section booking" data-section="reservar" id="reservar" aria-labelledby="booking-title">
       <div class="wrap">
         <header class="section-head">
           <p class="eyebrow" data-i18n="booking.eyebrow">Reserva en línea</p>
@@ -277,7 +279,7 @@
     </section>
 
     <!-- INSTAGRAM -->
-    <section class="section insta" aria-labelledby="insta-title">
+    <section class="section insta" data-section="insta" id="redes" aria-labelledby="insta-title">
       <div class="wrap insta-grid">
         <div class="insta-copy">
           <p data-i18n="insta.eyebrow" class="eyebrow">Instagram</p>
@@ -295,7 +297,7 @@
     </section>
 
     <!-- FAQ -->
-    <section class="section faq" aria-labelledby="faq-title">
+    <section class="section faq" data-section="faq" id="preguntas" aria-labelledby="faq-title">
       <div class="wrap faq-grid">
         <header>
           <p data-i18n="faq.eyebrow" class="eyebrow">Preguntas frecuentes</p>
@@ -311,7 +313,7 @@
     </section>
 
     <!-- CONTACT -->
-    <section class="section contact" id="contacto" aria-labelledby="contact-title">
+    <section class="section contact" data-section="contacto" id="contacto" aria-labelledby="contact-title">
       <div class="wrap contact-grid">
         <div>
           <p class="eyebrow" data-i18n="contact.eyebrow">Contacto</p>
@@ -392,6 +394,7 @@
   </div>
   </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="theme.js" defer></script>
   <script src="texts.js" defer></script>
   <script src="demo-config.js" defer></script>
   <script src="app.js" defer></script>

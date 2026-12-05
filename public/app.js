@@ -16,14 +16,38 @@
 
   function applyLang() {
     document.documentElement.lang = lang;
-    $$('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); el.textContent = v; el.hidden = !v; });
-    $$('[data-i18n-html]').forEach((el) => { const v = t(el.dataset.i18nHtml); el.innerHTML = rich(v); el.hidden = !v; });
+    // Un texto vaciado en el panel oculta su elemento; solo se vuelve a mostrar lo que se ocultó por estar vacío
+    // (otros elementos, como el aviso de demostración, manejan su propia visibilidad).
+    const showText = (el, v) => { if (!v) { el.hidden = true; el.dataset.emptyHidden = '1'; } else if (el.dataset.emptyHidden) { el.hidden = false; el.removeAttribute('data-empty-hidden'); } };
+    $$('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); el.textContent = v; showText(el, v); });
+    $$('[data-i18n-html]').forEach((el) => { const v = t(el.dataset.i18nHtml); el.innerHTML = rich(v); showText(el, v); });
     applyImages();
     $$('[data-i18n-alt]').forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
     $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     $('#menuBtn').setAttribute('aria-label', t('aria.menu'));
-    if (cfg) { renderServices(); renderServiceOptions(); renderContact(); renderTeam(); renderSedes(); renderCalendar(); if (state.date) loadSlots(); renderSummary(); }
+    if (cfg) { renderServices(); renderServiceOptions(); renderContact(); renderTeam(); applyLayout(cfg.layout); renderSedes(); renderCalendar(); if (state.date) loadSlots(); renderSummary(); }
   }
+
+  // Orden y visibilidad de las secciones (panel → Sitio web → Diseño)
+  function applyLayout(layout) {
+    if (!window.FA_THEME) return;
+    const main = $('#main'); const off = new Set(FA_THEME.hidden(layout));
+    FA_THEME.order(layout).forEach((k) => { const sec = $(`[data-section="${k}"]`); if (sec) main.appendChild(sec); });
+    $$('[data-section]').forEach((sec) => {
+      const k = sec.dataset.section;
+      const empty = k === 'equipo' && !((cfg?.team || []).some((m) => m && m.name));
+      sec.hidden = off.has(k) || empty;
+    });
+    // Los enlaces del menú a secciones ocultas también se ocultan
+    $$('#nav a[href^="#"]').forEach((a) => { const t = document.querySelector(a.getAttribute('href')); if (t && t.matches('[data-section]')) a.hidden = t.hidden; });
+  }
+  function applyTheme(c) {
+    if (!window.FA_THEME) return;
+    const css = FA_THEME.apply(c.theme);
+    try { localStorage.setItem('fa_theme_css', css); localStorage.setItem('fa_layout', JSON.stringify(c.layout || {})); } catch {}
+  }
+  // Mientras llega la configuración, se usa el último orden conocido (evita saltos al cargar)
+  try { const l = JSON.parse(localStorage.getItem('fa_layout') || 'null'); if (l && window.FA_THEME) { const main = $('#main'); FA_THEME.order(l).forEach((k) => { const sec = $(`[data-section="${k}"]`); if (sec) main.appendChild(sec); }); FA_THEME.hidden(l).forEach((k) => { const sec = $(`[data-section="${k}"]`); if (sec) sec.hidden = true; }); } } catch {}
 
   // Fotos reemplazadas desde el panel
   function applyImages() {
@@ -40,7 +64,7 @@
       const auto = { 'proof.1n': cfg.services.length, 'proof.2n': (cfg.business.locations || []).length };
       for (const [k, n] of Object.entries(auto)) {
         const el = document.querySelector(`[data-i18n="${k}"]`);
-        if (el && !(cfg.content || {})[k] && n) { el.textContent = String(n); el.hidden = false; }
+        if (el && !(cfg.content || {})[k] && n) { el.textContent = String(n); el.hidden = false; el.removeAttribute('data-empty-hidden'); }
       }
     }
     // Cifras: si se vacían la cifra y su texto, se quita el bloque; si se vacían las tres, toda la fila.
@@ -100,7 +124,6 @@
   // Nuestro equipo (se edita en el panel, pestaña «Sitio web»). Sin terapeutas, la sección no se muestra.
   function renderTeam() {
     const team = (cfg.team || []).filter((m) => m && m.name);
-    $('#equipo').hidden = !team.length; $('#navTeam').hidden = !team.length;
     const initials = (n) => n.split(/\s+/).filter((w) => w && !w.endsWith('.')).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
     const many = locs().length > 1;
     $('#teamList').innerHTML = team.map((m) => `
@@ -473,7 +496,7 @@
       const c = this.raw;
       return {
         business: c.business, maxDaysAhead: c.maxDaysAhead, closedDates: c.closedDates, timezone: c.timezone, today: this.now().date,
-        content: c.content || {}, team: c.team || [],
+        content: c.content || {}, team: c.team || [], theme: c.theme || {}, layout: c.layout || {},
         services: c.services.filter((s) => s.active !== false).map(({ id, name, description, duration, price, schedule, pool }) => ({
           id, name, description, duration, price, group: pool === 'group',
           days: Object.keys(schedule).filter((d) => schedule[d].length).map(Number),
@@ -732,6 +755,7 @@
   applyLang();
   api.config().then((c) => {
     cfg = c; state.month = c.today.slice(0, 7);
+    applyTheme(c);
     if (api.demo) { $('#demoBanner').hidden = false; $('#icsLink').hidden = true; }
     applyLang();
     refreshMe();

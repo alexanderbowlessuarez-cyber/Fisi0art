@@ -362,6 +362,24 @@ a { color: inherit; }
 .team-info h3 { font-size: 1.2rem; margin: 0; }
 .team-info p { margin: 0; color: var(--ink-2); font-size: .95rem; }
 .team-info small { color: var(--accent); font-weight: 600; font-size: .82rem; }
+.ed-palettes { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 1rem; }
+.ed-pal { position: relative; display: grid; gap: .5rem; padding: .7rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; font-weight: 600; font-size: .92rem; }
+.ed-pal input { position: absolute; opacity: 0; pointer-events: none; }
+.ed-pal:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.ed-pal:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ed-sw { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid rgb(0 0 0 / .08); }
+.ed-sw i { flex: 1; }
+.ed-sw i:last-child { flex: 1.4; }
+.ed-custom { display: flex; flex-wrap: wrap; gap: 1rem; align-items: start; margin-bottom: 1.4rem; }
+.ed-custom input[type=color] { width: 72px; height: 46px; padding: 2px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
+.ed-warn { flex-basis: 100%; margin: 0; color: var(--danger); font-weight: 600; font-size: .92rem; }
+.ed-warn:empty { display: none; }
+.ed-order { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .4rem; counter-reset: ord; }
+.ed-order li { counter-increment: ord; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.ed-order-name { flex: 1 1 12rem; font-weight: 600; }
+.ed-order-name::before { content: counter(ord) ". "; color: var(--ink-2); font-weight: 400; }
+.ed-order-acts { display: flex; gap: .9rem; }
+.ed-order-note { flex-basis: 100%; color: var(--ink-2); }
 .ed-team-card { grid-template-columns: 120px minmax(0, 1fr); align-items: start; }
 .ed-team-photo { display: grid; gap: .5rem; justify-items: start; position: relative; }
 .ed-team-photo img, .ed-team-photo .team-ph { width: 120px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); font-size: 2rem; }

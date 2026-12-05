@@ -110,6 +110,7 @@
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="theme.js"></script>
   <script src="demo-config.js"></script>
   <script src="texts.js"></script>
   <script>
@@ -267,6 +268,7 @@
 
     (demo ? Promise.resolve(window.FISIOART_CONFIG) : fetch('/api/config').then((r) => r.json())).then((c) => {
       services = c.services;
+      if (window.FA_THEME) FA_THEME.apply(c.theme); // el panel usa los mismos colores que el sitio
       if (c.business?.countryCode) { countryCode = String(c.business.countryCode).replace(/[^\d]/g, '') || countryCode; render(); }
       $('#locFilter').insertAdjacentHTML('beforeend', (c.business.locations || []).map((l) => `<option>${esc(l.label)}</option>`).join(''));
       $('#svcFilter').insertAdjacentHTML('beforeend', services.map((s) => `<option value="${esc(s.id)}">${esc(s.name.es)}</option>`).join(''));

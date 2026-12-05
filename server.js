@@ -315,6 +315,20 @@ function validateSiteConfig(input) {
     return { name, role: str(m?.role, 120), location, photo: photo && store.isUpload(photo) ? photo : '' };
   });
 
+  // Diseño: paleta de colores y orden de secciones
+  const PALETTES = ['rosa', 'terracota', 'oro', 'salvia', 'turquesa', 'azul', 'ciruela', 'grafito', 'custom'];
+  const SECTIONS = ['servicios', 'enfoque', 'equipo', 'grupos', 'sedes', 'reservar', 'insta', 'faq', 'contacto'];
+  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '');
+  const th = input.theme || {};
+  const palette = PALETTES.includes(th.palette) ? th.palette : 'rosa';
+  out.theme = palette === 'custom' ? { palette, accent: hex(th.accent), paper: hex(th.paper) } : { palette };
+  if (palette === 'custom' && (!out.theme.accent || !out.theme.paper)) errors.push('Colores personalizados: elige el color principal y el color de fondo');
+  const ly = input.layout || {};
+  out.layout = {
+    order: [...new Set([...(Array.isArray(ly.order) ? ly.order : []).filter((k) => SECTIONS.includes(k)), ...SECTIONS])],
+    hidden: [...new Set((Array.isArray(ly.hidden) ? ly.hidden : []).filter((k) => SECTIONS.includes(k) && k !== 'reservar'))],
+  };
+
   // Textos y fotos
   const content = {};
   const inC = input.content && typeof input.content === 'object' ? input.content : {};
@@ -344,7 +358,7 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && p === '/api/config') {
     const { business, services, maxDaysAhead, closedDates, timezone } = config;
     return send(res, 200, {
-      business, maxDaysAhead, closedDates, timezone, today: nowInClinic().date, content: config.content || {}, team: config.team || [],
+      business, maxDaysAhead, closedDates, timezone, today: nowInClinic().date, content: config.content || {}, team: config.team || [], theme: config.theme || {}, layout: config.layout || {},
       services: services.filter((s) => s.active !== false).map(({ id, name, description, duration, price, schedule, pool }) => ({
         id, name, description, duration, price, group: pool === 'group',
         days: Object.keys(schedule).filter((d) => schedule[d].length).map(Number),

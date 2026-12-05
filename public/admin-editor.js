@@ -94,10 +94,20 @@
       <div class="error-summary" id="siteErrors" tabindex="-1" hidden></div>
       <div class="ed-layout">
         <nav class="ed-nav" aria-label="Partes del sitio">
-          <a href="#ed-texts">Textos</a><a href="#ed-photos">Fotos</a><a href="#ed-team">Equipo</a><a href="#ed-services">Servicios y horarios</a>
+          <a href="#ed-design">Diseño</a><a href="#ed-texts">Textos</a><a href="#ed-photos">Fotos</a><a href="#ed-team">Equipo</a><a href="#ed-services">Servicios y horarios</a>
           <a href="#ed-sedes">Sedes</a><a href="#ed-contact">Contacto</a><a href="#ed-rules">Reglas de reserva</a>
         </nav>
         <div class="ed-main">
+          <section class="ed-sec" id="ed-design" aria-labelledby="ed-design-h">
+            <h2 id="ed-design-h">Diseño</h2>
+            <h3 class="ed-sub">Colores</h3>
+            <p class="muted">Elige una paleta. El panel cambia de color al instante para que veas cómo queda; el sitio cambia al guardar. Quien usa el celular en modo oscuro verá el mismo color, más claro, sobre fondo oscuro.</p>
+            ${designColors()}
+            <h3 class="ed-sub">Orden de las secciones</h3>
+            <p class="muted">La portada va siempre primero. Mueve las secciones con «Subir» y «Bajar», y desmarca «Mostrar» para ocultar una sin borrar su contenido.</p>
+            <ol class="ed-order" id="edOrder">${FA_THEME.order(cfg.layout).map((k) => orderRow(k, !FA_THEME.hidden(cfg.layout).includes(k))).join('')}</ol>
+          </section>
+
           <section class="ed-sec" id="ed-texts" aria-labelledby="ed-texts-h">
             <h2 id="ed-texts-h">Textos</h2>
             <p class="muted">Cambia lo que dice cada sección. Si dejas un campo vacío, ese texto no se muestra en el sitio; para recuperarlo usa «Volver al texto original». Las cifras de servicios y de sedes se cuentan solas si no las cambias. En el título principal escribe la palabra entre asteriscos (<code>*moverte*</code>) para resaltarla en color. </p>
@@ -224,6 +234,50 @@
       <div class="ed-card-foot"><button type="button" class="link-btn ed-danger" data-remove-card>Eliminar servicio</button></div>
     </article>`;
   }
+  // ---------- diseño ----------
+  function designColors() {
+    const t = cfg.theme || {}; const cur = t.palette || 'rosa';
+    const custom = FA_THEME.colors({ palette: 'custom', accent: t.accent || '#b4234c', paper: t.paper || '#f6f1ea' });
+    return `<div class="ed-palettes" role="radiogroup" aria-label="Paleta de colores">
+      ${Object.entries(FA_THEME.PALETTES).map(([k, p]) => `
+        <label class="ed-pal" for="pal-${k}"><input type="radio" name="palette" id="pal-${k}" value="${k}" ${cur === k ? 'checked' : ''}>
+          <span class="ed-sw" aria-hidden="true"><i style="background:${p[1]}"></i><i style="background:${p[6]}"></i><i style="background:${p[5]}"></i></span>
+          <span>${esc(p[0])}</span></label>`).join('')}
+      <label class="ed-pal" for="pal-custom"><input type="radio" name="palette" id="pal-custom" value="custom" ${cur === 'custom' ? 'checked' : ''}>
+        <span class="ed-sw" aria-hidden="true"><i style="background:${esc(t.paper || '#f6f1ea')}"></i><i style="background:${esc(custom.soft)}"></i><i style="background:${esc(t.accent || '#b4234c')}"></i></span>
+        <span>Personalizado</span></label>
+    </div>
+    <div class="ed-custom" id="edCustom" ${cur === 'custom' ? '' : 'hidden'}>
+      <div class="field"><label for="th-accent">Color principal</label><input type="color" id="th-accent" value="${esc(t.accent || '#b4234c')}"><p class="helper">Botones, enlaces y palabras resaltadas.</p></div>
+      <div class="field"><label for="th-paper">Color de fondo</label><input type="color" id="th-paper" value="${esc(t.paper || '#f6f1ea')}"><p class="helper">Conviene un tono muy claro.</p></div>
+      <p class="ed-warn" id="thWarn" role="status"></p>
+    </div>`;
+  }
+  const SECTION_NAMES = Object.fromEntries(FA_THEME.SECTIONS);
+  function orderRow(k, shown) {
+    const always = FA_THEME.ALWAYS.includes(k);
+    return `<li data-order="${k}">
+      <span class="ed-order-name">${esc(SECTION_NAMES[k])}</span>
+      <label class="check" for="sh-${k}"><input type="checkbox" id="sh-${k}" data-show ${shown || always ? 'checked' : ''} ${always ? 'disabled' : ''}> <span>Mostrar</span></label>
+      <span class="ed-order-acts"><button type="button" class="link-btn" data-order-move="-1" aria-label="Subir ${esc(SECTION_NAMES[k])}">Subir</button><button type="button" class="link-btn" data-order-move="1" aria-label="Bajar ${esc(SECTION_NAMES[k])}">Bajar</button></span>
+      ${always ? '<small class="ed-order-note">Siempre visible: los botones «Reservar» llevan aquí.</small>' : ''}
+    </li>`;
+  }
+  function readTheme() {
+    const palette = $('input[name="palette"]:checked', root())?.value || 'rosa';
+    return palette === 'custom' ? { palette, accent: $('#th-accent').value.toLowerCase(), paper: $('#th-paper').value.toLowerCase() } : { palette };
+  }
+  function previewTheme() {
+    const th = readTheme();
+    $('#edCustom').hidden = th.palette !== 'custom';
+    FA_THEME.apply(th);
+    if (th.palette === 'custom') {
+      const ink = FA_THEME.contrast('#171412', th.paper), acc = FA_THEME.contrast(th.accent, th.paper);
+      $('#thWarn').textContent = ink < 7 ? 'El fondo es muy oscuro: el texto costará leerse. Elige un color más claro.'
+        : acc < 4.5 ? 'El color principal se distingue poco del fondo: los enlaces y botones costarán leerse. Prueba uno más oscuro.' : '';
+    }
+  }
+
   const teamInitials = (n) => String(n || '').split(/\s+/).filter((w) => w && !w.endsWith('.')).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   function teamCard(m) {
     const n = ++uid;
@@ -300,6 +354,8 @@
       return { name: g('name'), role: g('role'), location: g('location'), photo: c.dataset.photoUrl || '' };
     });
     return {
+      theme: readTheme(),
+      layout: { order: $$('#edOrder [data-order]', root()).map((li) => li.dataset.order), hidden: $$('#edOrder [data-order]', root()).filter((li) => !li.querySelector('[data-show]').checked).map((li) => li.dataset.order) },
       team,
       business: { ...(cfg.business || {}), phone: val('ct-phone'), whatsapp: val('ct-whatsapp'), whatsappUrl: val('ct-whatsappUrl'), email: val('ct-email'),
         instagram: val('ct-instagram').replace(/^@/, ''), facebook: val('ct-facebook'), tiktok: val('ct-tiktok').replace(/^@/, ''), locations },
@@ -323,6 +379,8 @@
       if (!(d >= 10 && d <= 480)) flag(dur.id, `${nm}: la duración debe estar entre 10 y 480 minutos.`);
       c.querySelectorAll('[data-day]').forEach((inp) => { if (inp.value.trim() && !parseRanges(inp.value)) flag(inp.id, `${nm}: escribe el horario como 08:00-12:00, 14:00-18:00.`); });
     });
+    const th = readTheme();
+    if (th.palette === 'custom' && FA_THEME.contrast('#171412', th.paper) < 7) errs.push(['th-paper', 'Colores: el fondo es muy oscuro para leer el texto. Elige un color más claro.']);
     $$('[data-team]', root()).forEach((c, i) => {
       const name = c.querySelector('[data-k="name"]');
       if (!name.value.trim()) flag(name.id, `Equipo: escribe el nombre del terapeuta ${i + 1} o elimínalo.`);
@@ -366,11 +424,12 @@
   window.addEventListener('beforeunload', (e) => { if (loaded && JSON.stringify(collect()) !== baseline) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- eventos ----------
-  document.addEventListener('input', (e) => { if (e.target.closest('#siteView')) markDirty(); });
+  document.addEventListener('input', (e) => { if (!e.target.closest('#siteView')) return; if (e.target.matches('#th-accent, #th-paper')) previewTheme(); markDirty(); });
   document.addEventListener('change', async (e) => {
     if (!e.target.closest('#siteView')) return;
     const ph = e.target.closest('[data-photo]');
     if (ph && ph.files[0]) await uploadPhoto(ph.dataset.photo, ph.files[0]);
+    if (e.target.closest('input[name="palette"], #th-accent, #th-paper')) previewTheme();
     const tp = e.target.closest('[data-team-photo]');
     if (tp && tp.files[0]) await uploadTeamPhoto(tp.closest('[data-team]'), tp.files[0]);
     markDirty();
@@ -385,6 +444,13 @@
     const pr = t.closest('[data-photo-reset]');
     if (pr) { const slot = pr.dataset.photoReset; delete cfg.content['img.' + slot]; const fig = pr.closest('.ed-photo'); fig.querySelector('img').src = PHOTOS.find((x) => x[0] === slot)[3]; pr.remove(); markDirty(); return; }
     if (t.closest('#addService')) { const wrap = $('#edServices'); wrap.insertAdjacentHTML('beforeend', serviceCard({ name: { es: '' }, duration: 60, pool: 'clinic', active: true, schedule: {} })); wrap.lastElementChild.querySelector('[data-k="name"]').focus(); markDirty(); return; }
+    const om = t.closest('[data-order-move]');
+    if (om) {
+      const li = om.closest('li'); const up = om.dataset.orderMove === '-1';
+      const sib = up ? li.previousElementSibling : li.nextElementSibling;
+      if (sib) { li.parentElement.insertBefore(li, up ? sib : sib.nextElementSibling); om.focus(); markDirty(); }
+      return;
+    }
     if (t.closest('#addTeam')) { const wrap = $('#edTeam'); wrap.insertAdjacentHTML('beforeend', teamCard({})); wrap.lastElementChild.querySelector('[data-k="name"]').focus(); markDirty(); return; }
     const mv = t.closest('[data-team-move]');
     if (mv) {
@@ -408,7 +474,7 @@
       $('#rl-newdate').value = ''; markDirty(); return;
     }
     if (t.closest('[data-remove-date]')) { t.closest('li').remove(); markDirty(); $('#rl-newdate').focus(); return; }
-    if (t.closest('#edDiscard')) { render(); A().toast('Cambios descartados'); return; }
+    if (t.closest('#edDiscard')) { render(); FA_THEME.apply(cfg.theme); A().toast('Cambios descartados'); return; }
     if (t.closest('#edSave')) save();
   });
 
@@ -492,6 +558,7 @@
         });
         const sedeNames = new Set(next.business.locations.map((l) => l.label));
         next.team = payload.team.map((m) => { const r = payload.business.locations.find((l) => l.previousLabel === m.location && l.label !== m.location); const location = r ? r.label : m.location; return { ...m, location: sedeNames.has(location) ? location : '' }; });
+        next.theme = payload.theme; next.layout = payload.layout;
         Object.assign(next, { minNoticeHours: payload.rules.minNoticeHours, maxDaysAhead: payload.rules.maxDaysAhead, slotMinutes: payload.rules.slotMinutes, closedDates: payload.rules.closedDates, content: payload.content });
         // renombres de sede en las reservas de prueba
         const renames = payload.business.locations.filter((l) => l.previousLabel && l.previousLabel !== l.label);
