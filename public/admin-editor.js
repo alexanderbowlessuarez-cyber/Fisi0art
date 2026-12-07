@@ -334,7 +334,7 @@
       </div>
       <div class="ed-fields two">
         ${field(`tm-name-${n}`, 'Nombre', m.name || '', { attrs: 'data-k="name" maxlength="80" placeholder="Ej.: Lic. Ana Pérez"' })}
-        ${field(`tm-role-${n}`, 'Especialidad', m.role || '', { hint: '(opcional)', attrs: 'data-k="role" maxlength="120" placeholder="Ej.: Fisioterapia deportiva"' })}
+        ${field(`tm-role-${n}`, 'Especialidad', m.role || '', { hint: '(opcional)', multi: true, rows: 2, attrs: 'data-k="role" maxlength="120" placeholder="Ej.: Fisioterapia deportiva"' })}
         ${sedes.length > 1 ? `<div class="field"><label for="tm-loc-${n}">Sede <span class="opt">(opcional)</span></label><select id="tm-loc-${n}" data-k="location">
           <option value="">Sin sede (no se muestra)</option>${sedes.map((s) => `<option ${s === m.location ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>` : ''}
       </div>
@@ -473,7 +473,9 @@
   window.addEventListener('beforeunload', (e) => { if (loaded && JSON.stringify(collect()) !== baseline) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- eventos ----------
-  document.addEventListener('input', (e) => { if (!e.target.closest('#siteView')) return; const cc = e.target.closest('.ed-color'); if (cc) { cc.dataset.own = '1'; previewTheme(); } markDirty(); });
+  document.addEventListener('input', (e) => { if (!e.target.closest('#siteView')) return; const cc = e.target.closest('.ed-color'); if (cc) { cc.dataset.own = '1'; previewTheme(); }
+    if (e.target.matches('[data-team] [data-k="name"]')) { const c = e.target.closest('[data-team]'); const ph = c.querySelector('.ed-team-photo .team-ph'); if (ph) ph.textContent = teamInitials(e.target.value); const im = c.querySelector('.ed-team-photo img'); if (im) im.alt = 'Foto de ' + (e.target.value.trim() || 'terapeuta'); }
+    markDirty(); });
   document.addEventListener('change', async (e) => {
     if (!e.target.closest('#siteView')) return;
     const ph = e.target.closest('[data-photo]');
@@ -588,7 +590,7 @@
       box.querySelector('label').textContent = 'Cambiar foto';
       A().toast('Foto lista. Pulsa «Guardar cambios» para publicarla.');
     } catch (e) {
-      A().toast(e.message === 'type' ? 'Usa una foto JPG, PNG o WebP.' : 'No pudimos subir la foto. Prueba con otra o inténtalo de nuevo.');
+      A().toast(e.message === 'type' ? 'Usa una foto JPG, PNG o WebP.' : e.message === 'bad' ? 'No se pudo abrir ese archivo como foto. Prueba con otra foto JPG o PNG.' : 'No pudimos subir la foto. Prueba con otra o inténtalo de nuevo.');
     } finally { box.classList.remove('busy'); markDirty(); }
   }
 
