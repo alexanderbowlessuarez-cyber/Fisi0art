@@ -52,6 +52,16 @@
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  // Mismo tono y saturación con otra claridad (0–1): así el modo oscuro conserva el color
+  function withL(h, L) {
+    const [r, g, b] = rgb(h).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l0 = (mx + mn) / 2, d = mx - mn;
+    let hue = 0, sat = 0;
+    if (d) { sat = d / (1 - Math.abs(2 * l0 - 1)); hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue *= 60; if (hue < 0) hue += 360; }
+    sat = Math.min(sat, 0.6);
+    const c = (1 - Math.abs(2 * L - 1)) * sat, x = c * (1 - Math.abs(((hue / 60) % 2) - 1)), m = L - c / 2;
+    const [a, bb, cc] = hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x];
+    return hex([a + m, bb + m, cc + m].map((v) => v * 255));
+  }
   const readableOn = (bg) => (contrast('#ffffff', bg) >= contrast('#171412', bg) ? '#ffffff' : '#171412');
 
   // Tema guardado → tema completo (acepta el formato anterior { palette: 'custom', accent, paper }).
@@ -73,8 +83,18 @@
         contactBg: t.colors.ink || L.ink, contactFg: t.colors.paper || L.paper };
     }
     const accent = t.dark.accent || mix(t.colors.accent || L.accent, '#ffffff', 0.55);
-    return { paper: '#14110f', paper2: '#1c1815', card: '#211c19', ink: '#f3ece3', ink2: '#c3b8ab', line: '#3a322c',
+    const D = { paper: '#14110f', paper2: '#1c1815', card: '#211c19', ink: '#f3ece3', ink2: '#c3b8ab', line: '#3a322c',
       accent, accentInk: readableOn(accent), soft: mix(t.colors.accent || L.accent, '#14110f', 0.3), contactBg: '#1c1815', contactFg: '#f3ece3', wa: '#3ccf7a' };
+    // Si eligieron colores propios para el modo claro, el modo oscuro usa esos mismos tonos (oscurecidos), no negro.
+    const own = (k) => t.colors[k];
+    if (own('paper')) { D.paper = withL(own('paper'), 0.11); D.paper2 = withL(own('paper2') || own('paper'), 0.14); D.contactBg = D.paper2; D.line = withL(own('paper'), 0.26); }
+    if (own('paper2')) D.paper2 = withL(own('paper2'), 0.14);
+    if (own('card') || own('paper')) D.card = withL(own('card') || own('paper'), 0.16);
+    if (own('line')) D.line = withL(own('line'), 0.26);
+    if (own('paper')) { D.ink = withL(own('paper'), 0.94); D.ink2 = withL(own('paper'), 0.78); D.contactFg = D.ink; }
+    if (own('contactBg')) { D.contactBg = withL(own('contactBg'), 0.16); D.contactFg = D.ink; }
+    if (own('soft')) D.soft = withL(own('soft'), 0.2);
+    return D;
   }
   // Colores finales de un modo ('light' o 'dark'): base + cambios a mano
   function colors(theme, which = 'light') {

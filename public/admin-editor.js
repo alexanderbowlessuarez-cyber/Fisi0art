@@ -101,7 +101,7 @@
           <section class="ed-sec" id="ed-design" aria-labelledby="ed-design-h">
             <h2 id="ed-design-h">Diseño</h2>
             <h3 class="ed-sub">Colores</h3>
-            <p class="muted">Elige una paleta. El panel cambia de color al instante para que veas cómo queda; el sitio cambia al guardar. Quien usa el celular en modo oscuro verá el mismo color, más claro, sobre fondo oscuro.</p>
+            <p class="muted">Elige una paleta como punto de partida y luego cambia cualquier color abajo. El panel cambia al instante para que veas cómo queda; el sitio cambia al guardar.</p>
             ${designColors()}
             <h3 class="ed-sub">Orden de las secciones</h3>
             <p class="muted">La portada va siempre primero. Mueve las secciones con «Subir» y «Bajar», y desmarca «Mostrar» para ocultar una sin borrar su contenido.</p>
@@ -246,13 +246,13 @@
   // ---------- diseño ----------
   function designColors() {
     const t = FA_THEME.normalize(cfg.theme);
-    const own = Object.keys(t.colors).length + Object.keys(t.dark).length;
     const grid = (which) => {
       const c = FA_THEME.colors(t, which), mine = which === 'light' ? t.colors : t.dark;
       return `<div class="ed-colors">${FA_THEME.COLOR_KEYS.map(([k, name, hint]) => `
         <div class="ed-color" data-ck="${k}" data-which="${which}" ${mine[k] ? 'data-own="1"' : ''}>
           <input type="color" id="c-${which}-${k}" value="${esc(c[k])}" aria-describedby="h-${which}-${k}">
           <div><label for="c-${which}-${k}">${esc(name)}</label><p class="helper" id="h-${which}-${k}">${esc(hint)}</p>
+          <input type="text" class="ed-hex" data-hex value="${esc(c[k])}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código del color: ${esc(name)}">
           <button type="button" class="link-btn" data-color-reset>Volver al de la paleta</button></div>
         </div>`).join('')}</div>`;
     };
@@ -262,19 +262,19 @@
           <span class="ed-sw" aria-hidden="true"><i style="background:${p[1]}"></i><i style="background:${p[6]}"></i><i style="background:${p[5]}"></i></span>
           <span>${esc(p[0])}</span></label>`).join('')}
     </div>
-    <div class="field ed-mode"><label for="th-mode">Modo claro u oscuro</label>
-      <select id="th-mode">
-        <option value="auto" ${t.mode === 'auto' ? 'selected' : ''}>Según el celular o computadora de cada persona</option>
-        <option value="light" ${t.mode === 'light' ? 'selected' : ''}>Siempre claro</option>
-        <option value="dark" ${t.mode === 'dark' ? 'selected' : ''}>Siempre oscuro</option>
-      </select>
-      <p class="helper">Con «Siempre claro» el sitio nunca se ve negro, aunque el celular esté en modo oscuro.</p></div>
-    <details class="ed-more" id="edColors" ${own ? 'open' : ''}>
-      <summary>Cambiar cada color uno por uno</summary>
-      <p class="muted">Toca un color para elegir otro. Si eliges otra paleta arriba, estos cambios se borran y se usan los colores de la paleta.</p>
+    <div class="ed-more" id="edColors">
+      <h4 class="ed-sub" style="margin-top:0">Elige cualquier color</h4>
+      <p class="muted">Toca un cuadro de color para elegir el que quieras (fondo, texto, botones, contacto…), o escribe su código, por ejemplo <code>#f7c6d9</code>. La paleta de arriba es solo un punto de partida: si eliges otra paleta, estos cambios se borran.</p>
       <div id="edColorsLight"><h4 class="ed-sub">Modo claro</h4>${grid('light')}</div>
-      <div id="edColorsDark"><h4 class="ed-sub">Modo oscuro</h4><p class="muted">Lo ven quienes tienen el celular en modo oscuro (o todos, con «Siempre oscuro»).</p>${grid('dark')}</div>
-    </details>
+      <div id="edColorsDark"><h4 class="ed-sub">Modo oscuro</h4><p class="muted">Lo ven quienes tienen el celular en modo oscuro. Usa tus mismos tonos, más oscuros; también puedes cambiarlos aquí.</p>${grid('dark')}</div>
+    </div>
+    <div class="field ed-mode"><label for="th-mode">Celulares en modo oscuro</label>
+      <select id="th-mode">
+        <option value="auto" ${t.mode === 'auto' ? 'selected' : ''}>Mostrar la versión oscura de mis colores</option>
+        <option value="light" ${t.mode === 'light' ? 'selected' : ''}>Mostrar siempre mis colores del modo claro</option>
+        <option value="dark" ${t.mode === 'dark' ? 'selected' : ''}>Mostrar a todos la versión oscura</option>
+      </select>
+      <p class="helper">Para que todos vean exactamente los colores que elegiste, usa «Mostrar siempre mis colores del modo claro».</p></div>
     <p class="ed-warn" id="thWarn" role="status"></p>`;
   }
   const SECTION_NAMES = Object.fromEntries(FA_THEME.SECTIONS);
@@ -291,7 +291,7 @@
     const palette = $('input[name="palette"]:checked', root())?.value || 'rosa';
     const mode = $('#th-mode')?.value || 'auto';
     const colors = {}, dark = {};
-    $$('.ed-color[data-own]', root()).forEach((el) => { (el.dataset.which === 'dark' ? dark : colors)[el.dataset.ck] = el.querySelector('input').value.toLowerCase(); });
+    $$('.ed-color[data-own]', root()).forEach((el) => { (el.dataset.which === 'dark' ? dark : colors)[el.dataset.ck] = el.querySelector('input[type=color]').value.toLowerCase(); });
     return { palette, mode, colors, dark };
   }
   // Problemas de lectura con los colores elegidos: [id del campo, mensaje, grave]
@@ -314,7 +314,8 @@
     // Los colores que no se cambiaron a mano muestran el valor que resulta de la paleta
     for (const which of ['light', 'dark']) {
       const c = FA_THEME.colors(th, which);
-      $$(`.ed-color[data-which="${which}"]:not([data-own])`, root()).forEach((el) => { el.querySelector('input').value = c[el.dataset.ck]; });
+      $$(`.ed-color[data-which="${which}"]:not([data-own])`, root()).forEach((el) => { el.querySelector('input[type=color]').value = c[el.dataset.ck]; });
+      $$(`.ed-color[data-which="${which}"]`, root()).forEach((el) => { const h = el.querySelector('[data-hex]'); if (h !== document.activeElement) { h.value = el.querySelector('input[type=color]').value; h.removeAttribute('aria-invalid'); } });
     }
     $('#edColorsLight').hidden = th.mode === 'dark';
     $('#edColorsDark').hidden = th.mode === 'light';
@@ -473,7 +474,13 @@
   window.addEventListener('beforeunload', (e) => { if (loaded && JSON.stringify(collect()) !== baseline) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- eventos ----------
-  document.addEventListener('input', (e) => { if (!e.target.closest('#siteView')) return; const cc = e.target.closest('.ed-color'); if (cc) { cc.dataset.own = '1'; previewTheme(); }
+  document.addEventListener('input', (e) => { if (!e.target.closest('#siteView')) return; const cc = e.target.closest('.ed-color');
+    if (cc && e.target.matches('[data-hex]')) {
+      let v = e.target.value.trim().toLowerCase(); if (v && v[0] !== '#') v = '#' + v;
+      if (/^#[0-9a-f]{3}$/.test(v)) v = '#' + v.slice(1).split('').map((x) => x + x).join('');
+      const ok = /^#[0-9a-f]{6}$/.test(v); if (ok) e.target.removeAttribute('aria-invalid');
+      if (ok) { cc.querySelector('input[type=color]').value = v; cc.dataset.own = '1'; previewTheme(); }
+    } else if (cc) { cc.dataset.own = '1'; previewTheme(); }
     if (e.target.matches('[data-team] [data-k="name"]')) { const c = e.target.closest('[data-team]'); const ph = c.querySelector('.ed-team-photo .team-ph'); if (ph) ph.textContent = teamInitials(e.target.value); const im = c.querySelector('.ed-team-photo img'); if (im) im.alt = 'Foto de ' + (e.target.value.trim() || 'terapeuta'); }
     markDirty(); });
   document.addEventListener('change', async (e) => {
@@ -482,7 +489,8 @@
     if (ph && ph.files[0]) await uploadPhoto(ph.dataset.photo, ph.files[0]);
     if (e.target.matches('input[name="palette"]')) previewTheme(true);
     if (e.target.matches('#th-mode')) previewTheme();
-    const cc = e.target.closest('.ed-color'); if (cc && e.target.type === 'color') { cc.dataset.own = '1'; previewTheme(); }
+    if (e.target.matches('[data-hex]')) { const sw = e.target.closest('.ed-color').querySelector('input[type=color]'); if (e.target.value.trim()) e.target.setAttribute('aria-invalid', String(!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(e.target.value.trim()))); else { e.target.value = sw.value; e.target.removeAttribute('aria-invalid'); } }
+    const cc = e.target.closest('.ed-color'); if (cc && e.target.type === 'color' && !cc.dataset.own) { cc.dataset.own = '1'; previewTheme(); }
     const tp = e.target.closest('[data-team-photo]');
     if (tp && tp.files[0]) await uploadTeamPhoto(tp.closest('[data-team]'), tp.files[0]);
     markDirty();
@@ -495,7 +503,7 @@
     const rt = t.closest('[data-reset-text]');
     if (rt) { const f = rt.closest('[data-text-key]'); f.querySelector('input,textarea').value = defaultText(rt.dataset.resetText); rt.remove(); f.querySelector('.ed-badge')?.remove(); markDirty(); return; }
     const cr = t.closest('[data-color-reset]');
-    if (cr) { const el = cr.closest('.ed-color'); el.dataset.own = ''; previewTheme(); el.querySelector('input').focus(); markDirty(); return; }
+    if (cr) { const el = cr.closest('.ed-color'); el.dataset.own = ''; previewTheme(); el.querySelector('input[type=color]').focus(); markDirty(); return; }
     const pr = t.closest('[data-photo-reset]');
     if (pr) { const slot = pr.dataset.photoReset; delete cfg.content['img.' + slot]; const fig = pr.closest('.ed-photo'); fig.querySelector('img').src = PHOTOS.find((x) => x[0] === slot)[3]; pr.remove(); markDirty(); return; }
     if (t.closest('#addService')) { const wrap = $('#edServices'); wrap.insertAdjacentHTML('beforeend', serviceCard({ name: { es: '' }, duration: 60, pool: 'clinic', active: true, schedule: {} })); wrap.lastElementChild.querySelector('[data-k="name"]').focus(); markDirty(); return; }
