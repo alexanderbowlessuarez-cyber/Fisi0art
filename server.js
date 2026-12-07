@@ -317,13 +317,19 @@ function validateSiteConfig(input) {
   });
 
   // Diseño: paleta de colores y orden de secciones
-  const PALETTES = ['rosa', 'terracota', 'oro', 'salvia', 'turquesa', 'azul', 'ciruela', 'grafito', 'custom'];
+  const PALETTES = ['rosa', 'terracota', 'oro', 'salvia', 'turquesa', 'azul', 'ciruela', 'grafito'];
+  const COLOR_KEYS = ['paper', 'paper2', 'card', 'ink', 'ink2', 'line', 'accent', 'accentInk', 'soft', 'contactBg', 'contactFg', 'wa'];
   const SECTIONS = ['servicios', 'enfoque', 'equipo', 'grupos', 'sedes', 'reservar', 'insta', 'faq', 'contacto'];
   const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '');
   const th = input.theme || {};
-  const palette = PALETTES.includes(th.palette) ? th.palette : 'rosa';
-  out.theme = palette === 'custom' ? { palette, accent: hex(th.accent), paper: hex(th.paper) } : { palette };
-  if (palette === 'custom' && (!out.theme.accent || !out.theme.paper)) errors.push('Colores personalizados: elige el color principal y el color de fondo');
+  const pickColors = (o) => Object.fromEntries(COLOR_KEYS.filter((k) => hex(o?.[k])).map((k) => [k, hex(o[k])]));
+  const colors = pickColors(th.colors);
+  if (th.palette === 'custom') { if (hex(th.accent)) colors.accent ??= hex(th.accent); if (hex(th.paper)) colors.paper ??= hex(th.paper); } // formato anterior
+  out.theme = {
+    palette: PALETTES.includes(th.palette) ? th.palette : 'rosa',
+    mode: ['auto', 'light', 'dark'].includes(th.mode) ? th.mode : 'auto',
+    colors, dark: pickColors(th.dark),
+  };
   const ly = input.layout || {};
   out.layout = {
     order: [...new Set([...(Array.isArray(ly.order) ? ly.order : []).filter((k) => SECTIONS.includes(k)), ...SECTIONS])],

@@ -44,7 +44,7 @@
   function applyTheme(c) {
     if (!window.FA_THEME) return;
     const css = FA_THEME.apply(c.theme);
-    try { localStorage.setItem('fa_theme_css', css); localStorage.setItem('fa_layout', JSON.stringify(c.layout || {})); } catch {}
+    try { localStorage.setItem('fa_theme_css', css); localStorage.setItem('fa_layout', JSON.stringify(c.layout || {})); localStorage.setItem('fa_theme_mode', FA_THEME.normalize(c.theme).mode); } catch {}
   }
   // Mientras llega la configuración, se usa el último orden conocido (evita saltos al cargar)
   try { const l = JSON.parse(localStorage.getItem('fa_layout') || 'null'); if (l && window.FA_THEME) { const main = $('#main'); FA_THEME.order(l).forEach((k) => { const sec = $(`[data-section="${k}"]`); if (sec) main.appendChild(sec); }); FA_THEME.hidden(l).forEach((k) => { const sec = $(`[data-section="${k}"]`); if (sec) sec.hidden = true; }); } } catch {}

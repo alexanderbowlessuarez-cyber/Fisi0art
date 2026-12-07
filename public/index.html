@@ -24,7 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>/* Colores elegidos en el panel: se aplican antes de dibujar la página para que no parpadeen */
-    try { var c = localStorage.getItem('fa_theme_css'); if (c) { var s = document.createElement('style'); s.id = 'faTheme'; s.textContent = c; document.head.appendChild(s); } } catch (e) {}</script>
+    try { var c = localStorage.getItem('fa_theme_css'); if (c) { var s = document.createElement('style'); s.id = 'faTheme'; s.textContent = c; document.head.appendChild(s); } var m = localStorage.getItem('fa_theme_mode'); if (m === 'light' || m === 'dark') document.documentElement.setAttribute('data-theme', m); } catch (e) {}</script>
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip">Saltar al contenido</a>
